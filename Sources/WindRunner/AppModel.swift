@@ -7,18 +7,32 @@ import WindRunnerCore
 @MainActor
 @Observable
 final class AppModel {
+    enum HelperState { case unknown, missing, ready }
+
     private static let storageKey = "settings"
+    private static let helperKey = "helperShortcutWorks"
 
     var settings: Settings { didSet { if settings != oldValue { settingsChanged() } } }
     /// Most recent problem, shown in the menu and in the settings window.
     private(set) var lastError: String?
     private(set) var failedHotkeys: Set<String> = []
     private(set) var isInstallingShortcut = false
+    /// Remembered once the helper has worked, so that setup is not shown again after a restart.
+    private(set) var helperState: HelperState {
+        didSet { if isLive { defaults.set(helperState == .ready, forKey: Self.helperKey) } }
+    }
+    /// True after the helper shortcut was handed to the Shortcuts app, until it is found.
+    private(set) var isWaitingForHelper = false
     private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     /// True while the user records a shortcut, so that pressing an existing one does not run it.
     @ObservationIgnored var isRecordingHotkey = false { didSet { updateHotkeys() } }
     @ObservationIgnored var onSettingsChange: (() -> Void)?
+    /// Called before a window is moved. On-screen messages must be gone by then, because the helper
+    /// shortcut acts on whatever window is in front.
+    @ObservationIgnored var onWillMove: (() -> Void)?
+    /// Called when a command the user started did not work.
+    @ObservationIgnored var onFailure: ((String) -> Void)?
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let isLive: Bool
@@ -31,6 +45,7 @@ final class AppModel {
     init(defaults: UserDefaults = .standard, isLive: Bool = true) {
         self.defaults = defaults
         self.isLive = isLive
+        helperState = defaults.bool(forKey: Self.helperKey) ? .ready : .unknown
         let saved = defaults.data(forKey: Self.storageKey)
         settings = saved.flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings()
     }
@@ -86,15 +101,22 @@ final class AppModel {
     }
 
     private func move(_ window: TargetWindow, to frame: CGRect) -> Bool {
+        onWillMove?()
         do {
             try backend.apply(frame, to: window)
             history.record(window: window.id, before: window.frame, after: WindowInspector.frame(of: window.id) ?? frame)
             lastError = nil
+            if settings.mode == .shortcuts { helperState = .ready }
             return true
         } catch {
             lastError = error.localizedDescription
-            if case BackendError.accessibilityDenied = error { AccessibilityPermission.request(for: window.bundleID) }
+            switch error as? BackendError {
+            case .accessibilityDenied: AccessibilityPermission.request(for: window.bundleID)
+            case .shortcutMissing: helperState = .missing
+            default: break
+            }
             NSSound.beep()
+            onFailure?(error.localizedDescription)
             return false
         }
     }
@@ -140,20 +162,21 @@ final class AppModel {
             defer { isInstallingShortcut = false }
             do {
                 NSWorkspace.shared.open(try await HelperShortcutInstaller.makeSignedFile(named: name))
+                isWaitingForHelper = true
                 lastError = nil
             } catch { lastError = error.localizedDescription }
         }
     }
 
-    /// `nil` if the check itself failed; the reason is then in `lastError`.
-    func isHelperShortcutInstalled() -> Bool? {
+    /// The first check makes macOS ask whether WindRunner may control Shortcuts Events.
+    func checkHelperShortcut() {
         do {
-            let installed = try ShortcutsBackend.isInstalled(settings.shortcutName)
+            helperState = try ShortcutsBackend.isInstalled(settings.shortcutName) ? .ready : .missing
+            if helperState == .ready { isWaitingForHelper = false }
             lastError = nil
-            return installed
         } catch {
+            helperState = .unknown
             lastError = error.localizedDescription
-            return nil
         }
     }
 

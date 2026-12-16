@@ -10,7 +10,7 @@ public enum ControlMode: String, Codable, CaseIterable, Sendable {
 
 public struct Settings: Codable, Equatable, Sendable {
     public static let defaultShortcutName = "WindRunner"
-    public static let marginRange: ClosedRange<Double> = 0...64
+    public static let marginRange: ClosedRange<Double> = 0...32
 
     public var mode: ControlMode = .shortcuts
     public var commands: [WindowCommand] = WindowCommand.defaults

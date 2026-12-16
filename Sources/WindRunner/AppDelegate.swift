@@ -1,11 +1,11 @@
 import AppKit
-import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel()
     private var statusMenu: StatusMenu?
-    private var settingsWindow: NSWindow?
+    private lazy var settingsWindow = SettingsWindow(model: model)
+    private let message = MessagePanel()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = Self.makeMainMenu()
@@ -13,6 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = StatusMenu(model: model) { [weak self] in self?.showSettings() }
         statusMenu = menu
         model.onSettingsChange = { menu.updateVisibility() }
+        model.onWillMove = { [weak self] in self?.message.hide() }
+        model.onFailure = { [weak self] in self?.message.show($0) }
+        message.onClick = { [weak self] in self?.showSettings() }
         model.start()
         if isFirstLaunch { showSettings() }
     }
@@ -24,16 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showSettings() {
-        if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
-            window.title = "WindRunner Settings"
-            window.styleMask = [.titled, .closable, .miniaturizable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            settingsWindow = window
-        }
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        message.hide()
+        settingsWindow.show()
     }
 
     /// Not visible for a menu bar app, but needed for ⌘W and for editing text fields.
