@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected and the steps to reproduce it.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Control mode
+      options: [Shortcuts, Accessibility, Both]
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Affected app
+      description: The app whose window misbehaves, or "all".
+  - type: input
+    id: system
+    attributes:
+      label: macOS and WindRunner versions
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of `WindRunner --status`
+      render: text
