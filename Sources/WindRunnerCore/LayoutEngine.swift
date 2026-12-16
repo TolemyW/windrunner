@@ -1,0 +1,112 @@
+import CoreGraphics
+
+/// Computes where a window should go. Coordinates are global, with the origin at the
+/// top-left corner of the primary display and y growing downwards.
+public struct LayoutEngine: Sendable {
+    /// Usable areas (without menu bar and Dock), ordered left to right.
+    public let displays: [CGRect]
+    public var margin: CGFloat
+    /// When true, margins are only applied between windows, not along display edges.
+    public var tightEdges: Bool
+    /// When true, repeating Left or Right carries the window on to the adjacent display.
+    public var repeatAcrossDisplays: Bool
+
+    /// Distance within which an edge counts as touching the display edge. Generous, because the
+    /// menu bar can take a strip that the reported usable area still includes.
+    static let edgeTolerance: CGFloat = 40
+    static let alignmentTolerance: CGFloat = 12
+
+    public init(displays: [CGRect], margin: CGFloat = 0, tightEdges: Bool = false, repeatAcrossDisplays: Bool = true) {
+        self.displays = displays.sorted { ($0.minX, $0.minY) < ($1.minX, $1.minY) }
+        self.margin = margin
+        self.tightEdges = tightEdges
+        self.repeatAcrossDisplays = repeatAcrossDisplays
+    }
+
+    /// Index of the display showing most of `window`, or the nearest one if it is off screen.
+    public func displayIndex(for window: CGRect) -> Int? {
+        func overlap(_ area: CGRect) -> CGFloat {
+            let common = area.intersection(window)
+            return common.isNull ? 0 : common.width * common.height
+        }
+        func distance(_ area: CGRect) -> CGFloat { hypot(area.midX - window.midX, area.midY - window.midY) }
+        guard let best = displays.indices.max(by: { overlap(displays[$0]) < overlap(displays[$1]) }) else { return nil }
+        if overlap(displays[best]) > 0 { return best }
+        return displays.indices.min { distance(displays[$0]) < distance(displays[$1]) }
+    }
+
+    /// The frame `action` should give `window`, or `nil` if the action does not apply.
+    public func target(for action: WindowAction, window: CGRect, original: CGRect? = nil) -> CGRect? {
+        guard let current = displayIndex(for: window) else { return nil }
+        let area = displays[current]
+        switch action {
+        case .tile(let unit):
+            if repeatAcrossDisplays, let (next, nextUnit) = continuation(of: unit, window: window, from: current) {
+                return frame(for: nextUnit, in: displays[next])
+            }
+            return frame(for: unit, in: area)
+        case .moveToDisplay(let offset):
+            guard displays.count > 1 else { return nil }
+            let count = displays.count
+            let next = ((current + offset) % count + count) % count
+            return frame(for: unit(of: window, in: area), in: displays[next])
+        case .center:
+            let size = CGSize(width: min(window.width, area.width), height: min(window.height, area.height))
+            return CGRect(x: area.midX - size.width / 2, y: area.midY - size.height / 2,
+                          width: size.width, height: size.height).rounded
+        case .restore:
+            return original
+        }
+    }
+
+    /// The frame for `unit` in `area`, with margins applied.
+    public func frame(for unit: UnitRect, in area: CGRect) -> CGRect {
+        let outer = tightEdges ? 0 : margin
+        func touches(_ value: Double, _ edge: Double) -> Bool { abs(value - edge) < 0.0001 }
+        let left = area.minX + unit.x * area.width + (touches(unit.x, 0) ? outer : margin / 2)
+        let right = area.minX + unit.maxX * area.width - (touches(unit.maxX, 1) ? outer : margin / 2)
+        let top = area.minY + unit.y * area.height + (touches(unit.y, 0) ? outer : margin / 2)
+        let bottom = area.minY + unit.maxY * area.height - (touches(unit.maxY, 1) ? outer : margin / 2)
+        return CGRect(x: left, y: top, width: max(right - left, 1), height: max(bottom - top, 1)).rounded
+    }
+
+    /// The fraction of `area` a window covers. Inverse of `frame(for:in:)`; edges close to the
+    /// display edge snap to it so that a tiled window keeps its layout on another display.
+    func unit(of window: CGRect, in area: CGRect) -> UnitRect {
+        let tolerance = Self.edgeTolerance + (tightEdges ? 0 : margin)
+        func low(_ value: CGFloat, _ origin: CGFloat, _ length: CGFloat) -> Double {
+            value - origin <= tolerance ? 0 : min((value - margin / 2 - origin) / length, 1)
+        }
+        func high(_ value: CGFloat, _ origin: CGFloat, _ length: CGFloat) -> Double {
+            origin + length - value <= tolerance ? 1 : max((value + margin / 2 - origin) / length, 0)
+        }
+        let x0 = low(window.minX, area.minX, area.width), x1 = high(window.maxX, area.minX, area.width)
+        let y0 = low(window.minY, area.minY, area.height), y1 = high(window.maxY, area.minY, area.height)
+        return UnitRect(x: x0, y: y0, width: max(x1 - x0, 0), height: max(y1 - y0, 0))
+    }
+
+    /// If `window` already sits in the left or right half, the half of the adjacent display to continue to.
+    private func continuation(of unit: UnitRect, window: CGRect, from current: Int) -> (Int, UnitRect)? {
+        let step: Int
+        switch unit {
+        case .leftHalf: step = -1
+        case .rightHalf: step = 1
+        default: return nil
+        }
+        guard displays.indices.contains(current + step) else { return nil }
+        let area = displays[current], half = frame(for: unit, in: area)
+        let near = Self.alignmentTolerance
+        // Some apps cannot shrink to half a display, so accept wider windows aligned to the same side.
+        guard window.width <= area.width * 0.75, abs(window.height - half.height) <= Self.edgeTolerance else { return nil }
+        let aligned = step < 0
+            ? abs(window.minX - half.minX) <= near
+            : abs(window.minX - half.minX) <= near || abs(window.maxX - half.maxX) <= near
+        return aligned ? (current + step, step < 0 ? .rightHalf : .leftHalf) : nil
+    }
+}
+
+extension CGRect {
+    var rounded: CGRect {
+        CGRect(x: minX.rounded(), y: minY.rounded(), width: width.rounded(), height: height.rounded())
+    }
+}
