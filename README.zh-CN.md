@@ -1,0 +1,83 @@
+<div align="center">
+  <img src="docs/images/icon.png" width="128" alt="">
+  <h1>WindRunner</h1>
+  <p>小巧、开源的 macOS 窗口管理工具，不必把整台 Mac 的控制权交给它。</p>
+  <p><a href="README.md">English</a> · 简体中文</p>
+</div>
+
+WindRunner 可以用快捷键、菜单栏，或把窗口拖到屏幕边缘来排列窗口。
+
+窗口管理工具通常需要“辅助功能”权限，而这个权限也允许 App 读取和控制其他 App 的窗口。在 WindRunner 里，它是可选的。你可以选择用哪种方式移动窗口：
+
+| | 快捷指令模式（默认） | 辅助功能模式 |
+|---|---|---|
+| **原理** | 通过苹果“快捷指令”里的一个辅助指令移动窗口 | 直接移动窗口 |
+| **所需权限** | 自动化，仅限控制 *Shortcuts Events* | 辅助功能 |
+| **速度** | 约半秒，跨显示器时偶尔超过一秒 | 不用等待辅助指令 |
+| **适合** | 不想授予辅助功能权限 | 更看重速度 |
+
+两种模式功能相同，可以随时切换。无论哪种模式，WindRunner 都不录屏、不监听打字，自身也不联网。详见[权限与隐私](docs/permissions.md)（英文）。
+
+> [!NOTE]
+> WindRunner 还处于早期阶段。快捷指令模式已在 macOS 27.3 和双显示器上测试过；辅助功能模式还需要更多实际测试，欢迎[反馈](https://github.com/TolemyW/windrunner/issues)。
+
+## 功能
+
+- **布局**：半屏、四分之一、三分之一、三分之二、居中和最大化
+- **多显示器**：把窗口移到另一块屏幕并保留布局；接上显示器即可使用，无需设置
+- **连按跨屏**：窗口已在左（右）半屏时再按一次，继续移到相邻屏幕
+- **拖拽吸附**：把窗口拖到屏幕边缘或角落，带预览（默认关闭）
+- **自定义命令**：在 24 × 12 的网格上画出区域，并设置快捷键
+- **还原**：恢复窗口原来的大小和位置
+- **忽略 App**：不处理指定的 App，并把快捷键留给它们使用
+- **窗口间距**：可选择屏幕边缘是否留空
+- **命令行**：在脚本里运行任意命令
+
+## 安装
+
+目前还没有预编译的下载。编译需要 macOS 14 和 Xcode 16 或更高版本。
+
+```sh
+git clone https://github.com/TolemyW/windrunner.git
+cd windrunner
+make install        # 编译并复制到 /Applications
+open /Applications/WindRunner.app
+```
+
+首次启动会自动打开设置窗口。App 界面目前只有英文。
+
+### 设置快捷指令模式
+
+1. 在 **Settings › General** 里，点击 *Helper shortcut* 旁边的 **Add…**，WindRunner 会生成辅助指令，并在“快捷指令”里打开。
+2. 点击“添加快捷指令”，名称保持 `WindRunner` 不变。
+3. 运行任意命令。macOS 会询问是否允许 WindRunner 控制 *Shortcuts Events*，点击“允许”。
+
+添加时需要联网，因为 macOS 只导入经苹果签名的快捷指令。
+
+### 设置辅助功能模式
+
+1. 在 **Settings › General** 里，把模式切换为 **Accessibility**。
+2. 点击 **Request…**，按系统提示操作。如果没有弹出提示，点击 **System Settings**，在系统设置里允许 WindRunner。
+
+macOS 27.3 及以上可以只对选定的 App 授权。WindRunner 对这些 App 有效；用于其他 App 时会再请求授权。
+
+## 默认快捷键
+
+| 快捷键 | 命令 |
+|---|---|
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>←</kbd> / <kbd>→</kbd> | 左半屏或右半屏；连按移到相邻屏幕 |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↑</kbd> | 最大化 |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↓</kbd> | 居中，占屏幕的 83% |
+| <kbd>⌃</kbd><kbd>⌘</kbd><kbd>←</kbd> / <kbd>→</kbd> | 上一块或下一块显示器，保留布局 |
+
+在 **Settings › Commands** 里可以修改，也可以给其他布局设置快捷键。
+
+拖拽吸附的区域、命令行用法和常见问题，见[英文 README](README.md#drag-to-snap)。
+
+## 参与贡献
+
+欢迎提交问题和 Pull Request，请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 许可证
+
+[Apache License 2.0](LICENSE)。WindRunner 是独立项目，与苹果及其他窗口管理工具均无关联。
