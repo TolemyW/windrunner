@@ -14,3 +14,4 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Custom commands, configurable shortcuts, margins, ignored apps and restore
 - Command line options to run commands from scripts
 - Guided setup, and on-screen messages that explain why a command failed
+- Settings with a preview of each command on your own display arrangement

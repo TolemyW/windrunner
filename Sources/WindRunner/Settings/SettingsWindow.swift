@@ -4,7 +4,7 @@ import SwiftUI
 /// The settings window, with the standard toolbar tabs of macOS settings windows.
 @MainActor
 final class SettingsWindow {
-    static let paneSize = NSSize(width: 720, height: 600)
+    static let paneSize = NSSize(width: 780, height: 640)
 
     private let window: NSWindow
 

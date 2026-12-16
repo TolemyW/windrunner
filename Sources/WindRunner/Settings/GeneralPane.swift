@@ -1,104 +1,120 @@
 import SwiftUI
 import WindRunnerCore
 
+/// Laid out like a classic Mac settings pane: what it is about on the left, the choices on the right.
 struct GeneralPane: View {
     @Bindable var model: AppModel
     @State private var confirmsReset = false
 
     var body: some View {
-        Form {
-            Section {
-                HStack(spacing: 12) {
-                    ModeCard(title: "Shortcuts", symbol: "square.2.layers.3d", summary: "No Accessibility access needed.",
-                             detail: "About half a second per move", isSelected: model.settings.mode == .shortcuts) {
-                        model.settings.mode = .shortcuts
-                    }
-                    ModeCard(title: "Accessibility", symbol: "bolt", summary: "Moves windows directly.",
-                             detail: "Faster, but needs broad access", isSelected: model.settings.mode == .accessibility) {
-                        model.settings.mode = .accessibility
-                    }
-                }
-                switch model.settings.mode {
-                case .shortcuts: ShortcutsSetup(model: model)
-                case .accessibility: AccessibilitySetup()
-                }
-                if let error = model.lastError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                }
-            } header: {
-                Text("How WindRunner moves windows")
-            }
-            Section("General") {
-                Toggle("Open at login", isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) }))
-                Toggle(isOn: $model.settings.hideMenuBarIcon) {
-                    Text("Hide menu bar icon")
-                    Text("To get back here, open WindRunner again from Finder or Spotlight.")
-                }
-            }
-            Section("Behavior") {
-                Toggle(isOn: $model.settings.repeatAcrossDisplays) {
-                    Text("Repeat Left or Right to continue on the next display")
-                    Text("Applies when the window already fills that half.")
-                }
-                Toggle(isOn: $model.settings.snapByDragging) {
-                    Text("Snap windows by dragging to display edges")
-                    Text("Turn off macOS’s own edge tiling in System Settings › Desktop & Dock to avoid doing it twice.")
-                }
-            }
-            Section("Spacing") {
-                LabeledContent("Margin around windows") {
-                    HStack {
-                        Slider(value: $model.settings.margin, in: Settings.marginRange, step: 2) { EmptyView() }.frame(width: 180)
-                        Text("\(Int(model.settings.margin)) pt").monospacedDigit().frame(width: 44, alignment: .trailing)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                SettingsRow("Move windows with") {
+                    ModeOption(title: "Shortcuts", note: "Needs no Accessibility access. A move takes about half a second.",
+                               isSelected: model.settings.mode == .shortcuts) { model.settings.mode = .shortcuts }
+                    if model.settings.mode == .shortcuts { ShortcutsSetup(model: model).padding(.leading, 22) }
+                    ModeOption(title: "Accessibility", note: "Faster, but macOS also lets WindRunner read and control other apps.",
+                               isSelected: model.settings.mode == .accessibility) { model.settings.mode = .accessibility }
+                    if model.settings.mode == .accessibility { AccessibilitySetup().padding(.leading, 22) }
+                    if let error = model.lastError {
+                        Label(error, systemImage: "exclamationmark.triangle.fill").font(Theme.note).foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Toggle("No margin along display edges", isOn: $model.settings.tightEdges)
-                    .disabled(model.settings.margin == 0)
-            }
-            Section {
+                Divider()
+                SettingsRow("Displays") {
+                    Option("Continue on the next display", isOn: $model.settings.repeatAcrossDisplays,
+                           note: "Press Left or Right again when the window already fills that half.")
+                    Option("Snap windows dragged to an edge", isOn: $model.settings.snapByDragging,
+                           note: "Turn off tiling by dragging in System Settings › Desktop & Dock first.")
+                }
+                SettingsRow("Space between windows") {
+                    HStack(spacing: 12) {
+                        Slider(value: $model.settings.margin, in: Settings.marginRange, step: 2) { EmptyView() }.frame(width: 220)
+                        Text("\(Int(model.settings.margin)) pt").font(Theme.body).monospacedDigit()
+                    }
+                    Option("Keep windows flush with the display edges", isOn: $model.settings.tightEdges)
+                        .disabled(model.settings.margin == 0)
+                }
+                SettingsRow("WindRunner") {
+                    Option("Open at login", isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) }))
+                    Option("Hide the menu bar icon", isOn: $model.settings.hideMenuBarIcon,
+                           note: "Open WindRunner again from Finder or Spotlight to get back here.")
+                }
+                Divider()
                 HStack {
-                    Text("WindRunner \(AppInfo.version)").foregroundStyle(.secondary)
+                    Text("Version \(AppInfo.version)").font(Theme.note).foregroundStyle(.secondary)
                     Spacer()
                     Button("Restore Defaults…") { confirmsReset = true }
                 }
             }
+            .padding(Theme.margin)
         }
-        .formStyle(.grouped)
         .confirmationDialog("Restore all settings to their defaults?", isPresented: $confirmsReset) {
             Button("Restore Defaults", role: .destructive) { model.restoreDefaults() }
         } message: {
-            Text("This removes custom commands, shortcuts and ignored apps. The control mode is kept.")
+            Text("This removes your own commands, shortcuts and ignored apps. WindRunner keeps moving windows the same way.")
         }
     }
 }
 
-private struct ModeCard: View {
+private struct SettingsRow<Content: View>: View {
     let title: String
-    let symbol: String
-    let summary: String
-    let detail: String
+    let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 24) {
+            Text(title).font(Theme.label).frame(width: 170, alignment: .trailing)
+            VStack(alignment: .leading, spacing: Theme.rowSpacing) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+private struct Option: View {
+    let title: String
+    @Binding var isOn: Bool
+    let note: String?
+
+    init(_ title: String, isOn: Binding<Bool>, note: String? = nil) {
+        self.title = title
+        _isOn = isOn
+        self.note = note
+    }
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(Theme.body)
+                if let note { Text(note).noteStyle() }
+            }
+        }
+        .toggleStyle(.checkbox)
+    }
+}
+
+private struct ModeOption: View {
+    let title: String
+    let note: String
     let isSelected: Bool
     let select: () -> Void
 
     var body: some View {
         Button(action: select) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: symbol).font(.title2).foregroundStyle(isSelected ? Color.accentColor : .secondary)
-                    Spacer()
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(Theme.body)
+                    Text(note).noteStyle()
                 }
-                .frame(height: 24)
-                Text(title).font(.headline)
-                Text(summary).font(.callout)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? Color.accentColor.opacity(0.12) : Color.primary.opacity(0.04), in: .rect(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1)))
-            .contentShape(.rect(cornerRadius: 10))
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -111,23 +127,30 @@ private struct ShortcutsSetup: View {
     var body: some View {
         Group {
             if model.helperState == .ready {
-                StatusRow(text: "Ready to use", symbol: "checkmark.circle.fill", color: .green) {
-                    Button("Check Again") { model.checkHelperShortcut() }
-                }
-            } else {
-                SetupStep(number: 1, title: "Add the helper shortcut",
-                          detail: "Opens the Shortcuts app. Click Add Shortcut there and keep the name “\(model.settings.shortcutName)”.") {
-                    if model.isInstallingShortcut {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button("Add…") { model.installHelperShortcut() }.buttonStyle(.borderedProminent)
+                SetupPanel {
+                    HStack {
+                        Label { Text("Ready to use") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                        Spacer()
+                        Button("Check Again") { model.checkHelperShortcut() }
                     }
                 }
-                SetupStep(number: 2, title: "Allow WindRunner to run it",
-                          detail: model.helperState == .missing
-                              ? "The shortcut was not found. Finish step 1, then check again."
-                              : "macOS asks once about Shortcuts Events. Click Allow.") {
-                    Button("Check") { model.checkHelperShortcut() }
+            } else {
+                SetupPanel {
+                    SetupStep(number: 1, title: "Add the helper shortcut",
+                              detail: "In the Shortcuts app, click Add Shortcut. Keep the name “\(model.settings.shortcutName)”.") {
+                        if model.isInstallingShortcut {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Button("Add…") { model.installHelperShortcut() }.buttonStyle(.borderedProminent)
+                        }
+                    }
+                    Divider()
+                    SetupStep(number: 2, title: "Let WindRunner run it",
+                              detail: model.helperState == .missing
+                                  ? "The shortcut is not there yet. Finish step 1, then check again."
+                                  : "When macOS asks about Shortcuts Events, click Allow.") {
+                        Button("Check") { model.checkHelperShortcut() }
+                    }
                 }
             }
         }
@@ -142,18 +165,23 @@ private struct AccessibilitySetup: View {
     @State private var status = AccessibilityPermission.status
 
     var body: some View {
-        Group {
-            switch status {
-            case .all:
-                StatusRow(text: "Ready to use", symbol: "checkmark.circle.fill", color: .green) { EmptyView() }
-            case .selectedApps:
-                StatusRow(text: "Allowed for selected apps", symbol: "circle.lefthalf.filled", color: .orange) {
-                    Button("Allow All…") { AccessibilityPermission.request() }
+        SetupPanel {
+            HStack(spacing: 8) {
+                switch status {
+                case .all:
+                    Label { Text("Ready to use") } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                    Spacer()
+                case .selectedApps:
+                    Label { Text("Allowed for selected apps") } icon: { Image(systemName: "circle.lefthalf.filled").foregroundStyle(.orange) }
+                    Spacer()
                     Button("System Settings") { AccessibilityPermission.openSystemSettings() }
-                }
-            case .none:
-                SetupStep(number: 1, title: "Allow Accessibility access",
-                          detail: "This also lets WindRunner read and control other apps’ windows. If macOS shows no prompt, use System Settings.") {
+                    Button("Allow All…") { AccessibilityPermission.request() }
+                case .none:
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Allow Accessibility access")
+                        Text("If macOS does not ask, allow WindRunner in System Settings.").noteStyle()
+                    }
+                    Spacer()
                     Button("System Settings") { AccessibilityPermission.openSystemSettings() }
                     Button("Request…") { AccessibilityPermission.request() }.buttonStyle(.borderedProminent)
                 }
@@ -165,18 +193,16 @@ private struct AccessibilitySetup: View {
     }
 }
 
-private struct StatusRow<Actions: View>: View {
-    let text: String
-    let symbol: String
-    let color: Color
-    @ViewBuilder let actions: Actions
+/// The only boxed area in the window: what is left to do before WindRunner works.
+private struct SetupPanel<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        HStack {
-            Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(color) }
-            Spacer()
-            actions
-        }
+        VStack(alignment: .leading, spacing: 10) { content }
+            .font(Theme.body)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.primary.opacity(0.05), in: .rect(cornerRadius: 8))
     }
 }
 
@@ -187,14 +213,13 @@ private struct SetupStep<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text("\(number)").font(.callout.bold()).frame(width: 24, height: 24)
-                .background(Color.accentColor.opacity(0.18), in: .circle).foregroundStyle(Color.accentColor)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(number)").font(Theme.label).monospacedDigit().foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(detail).noteStyle()
             }
-            Spacer()
+            Spacer(minLength: 12)
             actions
         }
     }
