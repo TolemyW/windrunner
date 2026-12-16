@@ -48,15 +48,18 @@ open /Applications/WindRunner.app
 
 ### 设置快捷指令模式
 
-1. 在 **Settings › General** 里，点击 *Helper shortcut* 旁边的 **Add…**，WindRunner 会生成辅助指令，并在“快捷指令”里打开。
-2. 点击“添加快捷指令”，名称保持 `WindRunner` 不变。
-3. 运行任意命令。macOS 会询问是否允许 WindRunner 控制 *Shortcuts Events*，点击“允许”。
+General 设置页会引导你完成两步：
+
+1. 点击 **Add…**，WindRunner 会生成辅助指令，并在“快捷指令”里打开。在那里点击“添加快捷指令”，名称保持 `WindRunner` 不变。
+2. 回到 WindRunner，它会自动检查；也可以点击 **Check**。macOS 会询问是否允许控制 *Shortcuts Events*，点击“允许”。
+
+<p align="center"><img src="docs/images/general.png" width="680" alt="General 设置页，显示两种控制模式和设置步骤"></p>
 
 添加时需要联网，因为 macOS 只导入经苹果签名的快捷指令。
 
 ### 设置辅助功能模式
 
-1. 在 **Settings › General** 里，把模式切换为 **Accessibility**。
+1. 在 **Settings › General** 里，选择 **Accessibility**。
 2. 点击 **Request…**，按系统提示操作。如果没有弹出提示，点击 **System Settings**，在系统设置里允许 WindRunner。
 
 macOS 27.3 及以上可以只对选定的 App 授权。WindRunner 对这些 App 有效；用于其他 App 时会再请求授权。

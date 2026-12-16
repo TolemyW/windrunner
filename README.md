@@ -26,7 +26,7 @@ Both modes have the same features, and you can switch at any time. In either mod
 > [!NOTE]
 > WindRunner is at an early stage. Shortcuts mode has been tested on macOS 27.3 with two displays. Accessibility mode still needs testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
 
-<p align="center"><img src="docs/images/commands.png" width="680" alt="The Commands settings, with a list of layouts and a grid showing the selected one"></p>
+<p align="center"><img src="docs/images/commands.png" width="680" alt="The Commands settings, with grouped layouts and a preview of the selected one"></p>
 
 ## Features
 
@@ -55,15 +55,18 @@ The settings window opens on first launch.
 
 ### Set up Shortcuts mode
 
-1. In **Settings › General**, click **Add…** next to *Helper shortcut*. WindRunner creates the shortcut and opens it in the Shortcuts app.
-2. Click **Add Shortcut**. Keep the name `WindRunner`.
-3. Run any command. macOS asks once whether WindRunner may control *Shortcuts Events*; click **Allow**.
+The General settings guide you through two steps:
+
+1. Click **Add…**. WindRunner creates the helper shortcut and opens it in the Shortcuts app. Click **Add Shortcut** there and keep the name `WindRunner`.
+2. Return to WindRunner, which checks for the shortcut; or click **Check**. macOS asks once whether WindRunner may control *Shortcuts Events*. Click **Allow**.
+
+<p align="center"><img src="docs/images/general.png" width="680" alt="The General settings, with the two control modes and the setup steps"></p>
 
 Adding the shortcut needs an internet connection, because macOS only imports shortcuts signed by Apple.
 
 ### Set up Accessibility mode
 
-1. In **Settings › General**, switch the mode to **Accessibility**.
+1. In **Settings › General**, choose **Accessibility**.
 2. Click **Request…** and follow the macOS prompts. If none appear, click **System Settings** and allow WindRunner there.
 
 On macOS 27.3 and later, access can be limited to selected apps. WindRunner then works with those apps and asks when you use it with another one.
@@ -107,7 +110,7 @@ macOS checks the permissions of the app that runs the command, such as Terminal.
 <details>
 <summary><b>Nothing happens when I press a shortcut</b></summary>
 
-Open the WindRunner menu. If it shows **Last Command Failed…**, the reason is in **Settings › General**. Also check that the app is not under **Ignored Apps**, and that no other window manager is running: two of them can react to the same shortcut.
+If a command fails, WindRunner shows the reason at the top of the screen; click it to open the settings. If you see no message, check that the app is not under **Ignored Apps**, and that no other window manager is running: two of them can react to the same shortcut.
 </details>
 
 <details>
