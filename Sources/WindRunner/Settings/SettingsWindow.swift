@@ -14,6 +14,7 @@ final class SettingsWindow {
         func add(_ title: String, _ symbol: String, _ pane: some View) {
             let controller = NSHostingController(rootView: pane.frame(width: Self.paneSize.width, height: Self.paneSize.height))
             controller.title = title
+            controller.preferredContentSize = Self.paneSize
             let item = NSTabViewItem(viewController: controller)
             item.label = title
             item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
@@ -27,6 +28,7 @@ final class SettingsWindow {
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
+        window.setContentSize(Self.paneSize)
         window.center()
     }
 
