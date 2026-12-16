@@ -1,0 +1,28 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds a universal app and publishes a GitHub release.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: make test
+      - name: Build the release files
+        run: ./scripts/make-release.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 \
+            --verify-tag --title "WindRunner ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md
