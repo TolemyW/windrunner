@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show toolchain
+        run: swift --version
+      - name: Test
+        run: make test
+      - name: Package
+        run: make app
+      - name: Smoke test
+        run: |
+          build/WindRunner.app/Contents/MacOS/WindRunner --version
+          build/WindRunner.app/Contents/MacOS/WindRunner --list
