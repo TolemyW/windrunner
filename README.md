@@ -26,7 +26,7 @@ Both modes have the same features, and you can switch at any time. In either mod
 > [!NOTE]
 > WindRunner is at an early stage. Shortcuts mode has been tested on macOS 27.3 with two displays. Accessibility mode still needs testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
 
-<p align="center"><img src="docs/images/commands.png" width="680" alt="The Commands settings, with grouped layouts and a preview of the selected one"></p>
+<p align="center"><img src="docs/images/commands.png" width="680" alt="The Commands settings, with a preview drawn on two connected displays"></p>
 
 ## Features
 
@@ -34,7 +34,7 @@ Both modes have the same features, and you can switch at any time. In either mod
 - **Multiple displays**: move a window to another display and keep its layout; displays are detected as you connect them
 - **Repeat to continue**: press Left or Right again to carry the window on to the adjacent display
 - **Drag to snap**: drag a window to a display edge or corner, with a preview (off by default)
-- **Custom commands**: draw your own area on a 24 × 12 grid and give it a shortcut
+- **Custom commands**: draw your own area on a picture of your display and give it a shortcut
 - **Restore**: return a window to the size and position it had before
 - **Ignored apps**: leave chosen apps alone and pass your shortcuts through to them
 - **Margins** around windows, with or without a gap along display edges

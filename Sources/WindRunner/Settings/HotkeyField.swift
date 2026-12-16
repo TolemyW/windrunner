@@ -23,16 +23,16 @@ struct HotkeyField: View {
                 }
                 Button { isRecording ? stopRecording() : startRecording() } label: { label }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(command.hotkey.map { "Shortcut \($0.displayString)" } ?? "Record shortcut")
+                    .accessibilityLabel(command.hotkey.map { "Shortcut \($0.displayString)" } ?? "Record Shortcut")
                 if !isRecording, command.hotkey != nil {
                     Button("Remove", systemImage: "xmark.circle.fill") { command.hotkey = nil }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).help("Remove this shortcut")
                 }
             }
-            if let message { Text(message).font(.callout).foregroundStyle(.orange) }
+            if let message { Text(message).font(Theme.note).foregroundStyle(.orange) }
             if let conflict {
                 HStack {
-                    Text("Used by “\(conflict.other.name)”").font(.callout).foregroundStyle(.orange)
+                    Text("Used by “\(conflict.other.name)”").font(Theme.note).foregroundStyle(.orange)
                     Button("Use Here Instead") { takeOver() }.controlSize(.small)
                 }
             }
@@ -45,7 +45,7 @@ struct HotkeyField: View {
         HStack(spacing: 3) {
             if isRecording {
                 if held.isEmpty {
-                    Text("Type shortcut").foregroundStyle(.secondary)
+                    Text("Type a shortcut").foregroundStyle(.secondary)
                 } else {
                     ForEach(Array(held.symbols), id: \.self) { KeyCap(text: String($0)) }
                 }
@@ -114,8 +114,8 @@ private struct KeyCap: View {
     let text: String
 
     var body: some View {
-        Text(text).font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, 5).frame(minWidth: 22, minHeight: 20)
+        Text(text).font(.system(size: 13, weight: .medium, design: .rounded))
+            .padding(.horizontal, 6).frame(minWidth: 24, minHeight: 22)
             .background(Color(nsColor: .controlColor), in: .rect(cornerRadius: 4))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.primary.opacity(0.15)))
             .shadow(color: .black.opacity(0.15), radius: 0.5, y: 1)

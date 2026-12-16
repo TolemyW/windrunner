@@ -21,7 +21,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             item = nil
         } else if item == nil {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            item.button?.image = NSImage(systemSymbolName: "rectangle.split.2x1", accessibilityDescription: "WindRunner")
+            item.button?.image = CommandIcon.menuBar
+            item.button?.setAccessibilityLabel("WindRunner")
             let menu = NSMenu()
             menu.autoenablesItems = false
             menu.delegate = self
@@ -128,6 +129,20 @@ enum CommandIcon {
         case .restore: symbol("arrow.uturn.backward.square")
         }
     }
+
+    /// The app icon's motif: a window, and the trail it leaves.
+    static let menuBar: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            NSColor.black.setFill()
+            for bar in [NSRect(x: 1.5, y: 3, width: 6.5, height: 12), NSRect(x: 9.5, y: 3, width: 7, height: 3),
+                        NSRect(x: 9.5, y: 7.5, width: 5.5, height: 3), NSRect(x: 9.5, y: 12, width: 4, height: 3)] {
+                NSBezierPath(roundedRect: bar, xRadius: 1.3, yRadius: 1.3).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
 
     private static func symbol(_ name: String) -> NSImage? { NSImage(systemSymbolName: name, accessibilityDescription: nil) }
 
