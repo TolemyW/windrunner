@@ -22,4 +22,4 @@ uninstall: ## Remove the app from INSTALL_DIR
 	rm -rf "$(INSTALL_DIR)/WindRunner.app"
 
 clean: ## Remove build products
-	rm -rf .build build
+	rm -rf .build build dist
