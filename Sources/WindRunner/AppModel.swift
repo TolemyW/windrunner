@@ -1,0 +1,197 @@
+import AppKit
+import Observation
+import ServiceManagement
+import WindRunnerCore
+
+/// Holds the settings and carries out commands.
+@MainActor
+@Observable
+final class AppModel {
+    private static let storageKey = "settings"
+
+    var settings: Settings { didSet { if settings != oldValue { settingsChanged() } } }
+    /// Most recent problem, shown in the menu and in the settings window.
+    private(set) var lastError: String?
+    private(set) var failedHotkeys: Set<String> = []
+    private(set) var isInstallingShortcut = false
+    private(set) var opensAtLogin = SMAppService.mainApp.status == .enabled
+
+    /// True while the user records a shortcut, so that pressing an existing one does not run it.
+    @ObservationIgnored var isRecordingHotkey = false { didSet { updateHotkeys() } }
+    @ObservationIgnored var onSettingsChange: (() -> Void)?
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let isLive: Bool
+    @ObservationIgnored private let hotkeys = HotkeyCenter()
+    @ObservationIgnored private let snapper = DragSnapper()
+    @ObservationIgnored private var history = RestoreHistory()
+    @ObservationIgnored private var lastFinished: TimeInterval = 0
+
+    /// - Parameter isLive: False for one-off command line runs, which must neither save settings nor claim shortcuts.
+    init(defaults: UserDefaults = .standard, isLive: Bool = true) {
+        self.defaults = defaults
+        self.isLive = isLive
+        let saved = defaults.data(forKey: Self.storageKey)
+        settings = saved.flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings()
+    }
+
+    var isFirstLaunch: Bool { defaults.data(forKey: Self.storageKey) == nil }
+
+    func start() {
+        hotkeys.onPress = { [weak self] id, time in self?.hotkeyPressed(id, at: time) }
+        snapper.isIgnored = { [weak self] in self?.isIgnored($0) ?? false }
+        snapper.previewFrame = { [weak self] zone, display in self?.snapFrame(for: zone, on: display) }
+        snapper.onSnap = { [weak self] zone, window in self?.snap(window, to: zone) }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.updateHotkeys() } }
+        save()
+        updateHotkeys()
+        snapper.isEnabled = settings.snapByDragging
+    }
+
+    // MARK: Commands
+
+    var engine: LayoutEngine {
+        LayoutEngine(displays: Displays.usableAreas, margin: settings.margin, tightEdges: settings.tightEdges,
+                     repeatAcrossDisplays: settings.repeatAcrossDisplays)
+    }
+
+    func command(_ id: String) -> WindowCommand? { settings.commands.first { $0.id == id } }
+
+    func canRun(_ command: WindowCommand, on window: TargetWindow?) -> Bool {
+        guard let window, !isIgnored(window.bundleID) else { return false }
+        return engine.target(for: command.action, window: window.frame, original: history.original(for: window.id)) != nil
+    }
+
+    @discardableResult
+    func run(_ command: WindowCommand) -> Bool {
+        guard let window = WindowInspector.frontWindow(), !isIgnored(window.bundleID) else { return false }
+        guard let frame = engine.target(for: command.action, window: window.frame,
+                                        original: history.original(for: window.id)) else {
+            NSSound.beep()
+            return false
+        }
+        let ok = move(window, to: frame)
+        if ok && command.action == .restore { history.forget(window: window.id) }
+        return ok
+    }
+
+    private func hotkeyPressed(_ id: String, at time: TimeInterval) {
+        guard let command = command(id) else { return }
+        // With two displays, a queued second press would bring the window straight back.
+        if case .moveToDisplay = command.action, time < lastFinished { return }
+        run(command)
+        lastFinished = ProcessInfo.processInfo.systemUptime
+    }
+
+    private func move(_ window: TargetWindow, to frame: CGRect) -> Bool {
+        do {
+            try backend.apply(frame, to: window)
+            history.record(window: window.id, before: window.frame, after: WindowInspector.frame(of: window.id) ?? frame)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            if case BackendError.accessibilityDenied = error { AccessibilityPermission.request(for: window.bundleID) }
+            NSSound.beep()
+            return false
+        }
+    }
+
+    private var backend: any WindowBackend {
+        switch settings.mode {
+        case .shortcuts: ShortcutsBackend(shortcutName: settings.shortcutName)
+        case .accessibility: AccessibilityBackend()
+        }
+    }
+
+    // MARK: Drag to snap
+
+    private func snapFrame(for zone: UnitRect, on display: CGRect) -> CGRect? {
+        Displays.usableAreas.first { display.insetBy(dx: -1, dy: -1).contains($0) }.map { engine.frame(for: zone, in: $0) }
+    }
+
+    private func snap(_ window: TargetWindow, to zone: UnitRect) {
+        let pointer = Displays.flip(NSEvent.mouseLocation)
+        guard let display = Displays.fullFrames.first(where: { $0.insetBy(dx: -1, dy: -1).contains(pointer) }),
+              let frame = snapFrame(for: zone, on: display) else { return }
+        _ = move(window, to: frame)
+    }
+
+    // MARK: Ignored apps
+
+    func isIgnored(_ bundleID: String?) -> Bool { bundleID.map(settings.ignoredApps.contains) ?? false }
+
+    func toggleIgnored(_ bundleID: String) {
+        if isIgnored(bundleID) {
+            settings.ignoredApps.removeAll { $0 == bundleID }
+        } else {
+            settings.ignoredApps.append(bundleID)
+        }
+    }
+
+    // MARK: Setup
+
+    func installHelperShortcut() {
+        isInstallingShortcut = true
+        let name = settings.shortcutName
+        Task {
+            defer { isInstallingShortcut = false }
+            do {
+                NSWorkspace.shared.open(try await HelperShortcutInstaller.makeSignedFile(named: name))
+                lastError = nil
+            } catch { lastError = error.localizedDescription }
+        }
+    }
+
+    /// `nil` if the check itself failed; the reason is then in `lastError`.
+    func isHelperShortcutInstalled() -> Bool? {
+        do {
+            let installed = try ShortcutsBackend.isInstalled(settings.shortcutName)
+            lastError = nil
+            return installed
+        } catch {
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func setOpensAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch { lastError = error.localizedDescription }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func restoreDefaults() {
+        var fresh = Settings()
+        fresh.mode = settings.mode
+        fresh.shortcutName = settings.shortcutName
+        settings = fresh
+    }
+
+    // MARK: Applying settings
+
+    private func settingsChanged() {
+        guard isLive else { return }
+        save()
+        updateHotkeys()
+        snapper.isEnabled = settings.snapByDragging
+        onSettingsChange?()
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(settings) { defaults.set(data, forKey: Self.storageKey) }
+    }
+
+    /// Shortcuts are released while an ignored app is in front, so that app receives them instead.
+    private func updateHotkeys() {
+        if isRecordingHotkey || isIgnored(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
+            hotkeys.unregisterAll()
+        } else {
+            hotkeys.register(settings.commands)
+            if failedHotkeys != hotkeys.failedCommandIDs { failedHotkeys = hotkeys.failedCommandIDs }
+        }
+    }
+}
