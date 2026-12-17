@@ -29,11 +29,30 @@ final class SettingsWindow {
         window.toolbarStyle = .preference
         window.isReleasedWhenClosed = false
         window.setContentSize(Self.paneSize)
-        window.center()
+        window.collectionBehavior = .moveToActiveSpace
     }
 
     func show() {
-        NSApp.activate()
+        if !window.isVisible { centerOnCurrentDisplay() }
+        NSApp.comeToFront()
         window.makeKeyAndOrderFront(nil)
+        // Visible even if macOS does not let WindRunner become the active app.
+        window.orderFrontRegardless()
     }
+
+    /// The display with the pointer is the one where the user just opened the menu.
+    private func centerOnCurrentDisplay() {
+        let pointer = NSEvent.mouseLocation
+        guard let area = (NSScreen.screens.first { $0.frame.contains(pointer) } ?? .main)?.visibleFrame else { return }
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: area.midX - size.width / 2, y: max(area.minY, area.midY - size.height / 2)))
+    }
+}
+
+extension NSApplication {
+    /// Makes WindRunner the active app.
+    ///
+    /// The newer `activate()` is only a request. macOS often declines it for a menu bar app, and then new
+    /// windows open behind those of the active app.
+    func comeToFront() { activate(ignoringOtherApps: true) }
 }

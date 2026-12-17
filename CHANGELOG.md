@@ -8,6 +8,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 - New logo for the app and the menu bar
 
+### Fixed
+
+- The settings window could open behind other windows. It now always opens in front, on the display you are using
+
 ## [0.1.0] - 2026-12-17
 
 First preview. Accessibility mode, drag to snap, recording shortcuts and opening at login have had little or no testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
