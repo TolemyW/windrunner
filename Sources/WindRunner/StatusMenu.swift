@@ -85,10 +85,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         if let id = sender.representedObject as? String { model.toggleIgnored(id) }
     }
 
-    @objc private func showSettings() { openSettings() }
+    // Wait until the menu has closed, because closing it can give the focus back to the previous app.
+    @objc private func showSettings() { DispatchQueue.main.async { self.openSettings() } }
     @objc private func showHelp() { NSWorkspace.shared.open(URL(string: "https://github.com/TolemyW/windrunner#readme")!) }
     @objc private func showAbout() {
-        NSApp.activate()
+        NSApp.comeToFront()
         NSApp.orderFrontStandardAboutPanel(nil)
     }
     @objc private func quit() { NSApp.terminate(nil) }
