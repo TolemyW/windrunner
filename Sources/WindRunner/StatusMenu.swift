@@ -130,17 +130,11 @@ enum CommandIcon {
         }
     }
 
-    /// The app icon's motif: a window, and the trail it leaves.
-    static let menuBar: NSImage = {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
-            NSColor.black.setFill()
-            for bar in [NSRect(x: 1.5, y: 3, width: 6.5, height: 12), NSRect(x: 9.5, y: 3, width: 7, height: 3),
-                        NSRect(x: 9.5, y: 7.5, width: 5.5, height: 3), NSRect(x: 9.5, y: 12, width: 4, height: 3)] {
-                NSBezierPath(roundedRect: bar, xRadius: 1.3, yRadius: 1.3).fill()
-            }
-            return true
-        }
-        image.isTemplate = true
+    /// The logo in one color. The bare executable has no resources, so it shows a plain symbol.
+    static let menuBar: NSImage? = {
+        let image = Bundle.main.image(forResource: "MenuBarIcon") ?? symbol("rectangle.split.2x1")
+        image?.size = NSSize(width: 16, height: 16)
+        image?.isTemplate = true
         return image
     }()
 
