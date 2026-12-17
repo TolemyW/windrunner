@@ -21,13 +21,18 @@ struct HotkeyField: View {
                     Button("Use Default", systemImage: "arrow.counterclockwise") { command.hotkey = defaultHotkey }
                         .labelStyle(.iconOnly).buttonStyle(.borderless).help("Use the default, \(defaultHotkey.displayString)")
                 }
-                Button { isRecording ? stopRecording() : startRecording() } label: { label }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(command.hotkey.map { "Shortcut \($0.displayString)" } ?? "Record Shortcut")
-                if !isRecording, command.hotkey != nil {
-                    Button("Remove", systemImage: "xmark.circle.fill") { command.hotkey = nil }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).help("Remove this shortcut")
+                HStack(spacing: 8) {
+                    Button { isRecording ? stopRecording() : startRecording() } label: { label }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(command.hotkey.map { "Shortcut \($0.displayString)" } ?? "Record Shortcut")
+                    if !isRecording, command.hotkey != nil {
+                        Button("Remove", systemImage: "xmark") { command.hotkey = nil }
+                            .labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.secondary).help("Remove this shortcut")
+                    }
                 }
+                .padding(.horizontal, 10)
+                .fieldBackground(isActive: isRecording)
             }
             if let message { Text(message).font(Theme.note).foregroundStyle(.orange) }
             if let conflict {
@@ -56,11 +61,8 @@ struct HotkeyField: View {
                 Text("Record Shortcut")
             }
         }
-        .padding(.horizontal, 8)
-        .frame(minWidth: 120, minHeight: 30)
-        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7)
-            .strokeBorder(isRecording ? Color.accentColor : .primary.opacity(0.12), lineWidth: isRecording ? 2 : 1))
+        .font(Theme.body)
+        .frame(minHeight: 34)
         .contentShape(.rect)
         .help(isRecording ? "Press ⎋ to cancel" : "Click to record a new shortcut")
     }

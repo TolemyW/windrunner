@@ -2,8 +2,7 @@ import SwiftUI
 
 /// Shared type, color and spacing for the settings window.
 ///
-/// Controls follow the user's system accent color. WindRunner's own colors appear only on the stage,
-/// so that the window being arranged is always the brightest thing in view.
+/// Controls follow the user's system accent color. WindRunner's own colors appear only in the preview.
 enum Theme {
     // The standard system font throughout: San Francisco, with PingFang for Chinese names.
     static let title = Font.system(size: 20, weight: .semibold)
@@ -16,14 +15,21 @@ enum Theme {
     static let sectionSpacing: CGFloat = 22
     static let rowSpacing: CGFloat = 12
 
-    static let display = Color(red: 0.07, green: 0.33, blue: 0.44)
+    static let fieldRadius: CGFloat = 9
+
     static let displayEdge = Color(red: 0.25, green: 0.72, blue: 0.71)
-    static let paper = Color(red: 0.95, green: 0.98, blue: 0.98)
 }
 
 extension View {
     /// Secondary text that wraps instead of being cut off.
     func noteStyle() -> some View {
         font(Theme.note).foregroundStyle(.secondary).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The shared look of the shortcut field and the size fields.
+    func fieldBackground(isActive: Bool = false) -> some View {
+        background(.background.opacity(0.7), in: .rect(cornerRadius: Theme.fieldRadius))
+            .overlay(RoundedRectangle(cornerRadius: Theme.fieldRadius)
+                .strokeBorder(isActive ? Color.accentColor : .primary.opacity(0.12), lineWidth: isActive ? 2 : 1))
     }
 }

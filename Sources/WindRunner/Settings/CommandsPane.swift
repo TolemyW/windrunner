@@ -9,6 +9,9 @@ struct CommandsPane: View {
         0: "Halves", 1: "Quarters", 2: "Thirds", 3: "Two thirds", 4: "Displays", 5: "Size and position",
     ]
 
+    /// No vertical insets, so that all built-in commands fit without scrolling.
+    private static let rowInsets = EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
+
     private var groups: [(title: String, commands: [WindowCommand])] {
         Dictionary(grouping: model.settings.commands, by: \.group).sorted { $0.key < $1.key }
             .map { (Self.groupTitles[$0.key] ?? "Your commands", $0.value) }
@@ -34,25 +37,27 @@ struct CommandsPane: View {
                     ForEach(groups, id: \.title) { group in
                         // A plain row rather than a section header, which would stick and cover the rows below it.
                         Text(group.title).font(Theme.group).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 30, alignment: .bottomLeading)
+                            .frame(maxWidth: .infinity, minHeight: group.title == groups.first?.title ? 18 : 27, alignment: .bottomLeading)
+                            .padding(.bottom, 3).listRowInsets(Self.rowInsets)
                             .listRowSeparator(.hidden).selectionDisabled().accessibilityAddTraits(.isHeader)
                         ForEach(group.commands) { command in
                             CommandRow(command: command, hasProblem: model.failedHotkeys.contains(command.id))
-                                .listRowSeparator(.hidden)
+                                .listRowInsets(Self.rowInsets).listRowSeparator(.hidden)
                                 .contextMenu { if command.isCustom { Button("Delete") { delete(command.id) } } }
                         }
                     }
                 }
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 26)
+                .scrollIndicators(.never)
+                .environment(\.defaultMinListRowHeight, 18)
                 .onChange(of: selection) { _, id in if let id { scroll.scrollTo(id) } }
             }
             Divider()
             Button("New Command", systemImage: "plus", action: addCommand)
                 .buttonStyle(.borderless).font(Theme.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16).padding(.vertical, 10)
+                .padding(.horizontal, 22).padding(.vertical, 10)
         }
     }
 
@@ -60,7 +65,7 @@ struct CommandsPane: View {
         VStack(spacing: 0) {
             // Outside the part that is rebuilt per command, so the window glides from one layout to the next.
             DisplayStage(action: command.wrappedValue.action) { command.wrappedValue.action = .tile($0) }
-                .frame(height: 390)
+                .frame(height: 400)
             Divider()
             CommandDetail(model: model, command: command) { selection.map(delete) }.id(selection)
         }
@@ -95,6 +100,7 @@ private struct CommandRow: View {
                 Text(hotkey.displayString).font(Theme.note).foregroundStyle(.secondary)
             }
         }
+        .frame(height: 23)
     }
 }
 
@@ -122,31 +128,20 @@ private struct CommandDetail: View {
                     .font(Theme.note).foregroundStyle(.orange)
             }
             if case .tile(let unit) = command.action {
-                HStack(spacing: 14) {
-                    PercentField("Width", value: unit.width) { edit(unit, $0) { $0.setWidth($1) } }
-                    PercentField("Height", value: unit.height) { edit(unit, $0) { $0.setHeight($1) } }
-                    PercentField("Left", value: unit.x) { edit(unit, $0) { $0.setX($1) } }
-                    PercentField("Top", value: unit.y) { edit(unit, $0) { $0.setY($1) } }
-                    Spacer(minLength: 0)
-                    if let standard = command.changedFrom { Button("Reset") { command.action = standard }.help("Use the original size and position") }
-                }
-                .padding(.top, 4)
+                LayoutFields(unit: unit) { command.action = .tile($0) }.padding(.top, 4)
             }
             HStack {
                 Toggle("Show in menu", isOn: $command.showInMenu).font(Theme.body)
                 Spacer()
+                if let standard = command.changedFrom {
+                    Button("Reset Size") { command.action = standard }.help("Use the original size and position")
+                }
                 if command.isCustom { Button("Delete Command", role: .destructive, action: delete) }
             }
-            .padding(.top, 8)
+            .padding(.top, 4)
         }
         .padding(Theme.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private func edit(_ unit: UnitRect, _ value: Double, _ change: (inout UnitRect, Double) -> Void) {
-        var unit = unit
-        change(&unit, value)
-        command.action = .tile(unit)
     }
 
     private var explanation: String {
@@ -159,40 +154,6 @@ private struct CommandDetail: View {
             return Displays.fullFrames.count > 1 ? "Moves the window and keeps its layout." : "Connect a second display to use this command."
         case .center: return "Centers the window without resizing it."
         case .restore: return "Returns the window to its size and position before WindRunner moved it."
-        }
-    }
-}
-
-/// A percentage that can be typed or stepped.
-private struct PercentField: View {
-    let title: String
-    let value: Double
-    let onChange: (Double) -> Void
-
-    init(_ title: String, value: Double, onChange: @escaping (Double) -> Void) {
-        self.title = title
-        self.value = value
-        self.onChange = onChange
-    }
-
-    private var percent: Binding<Int> {
-        Binding {
-            Int((value * 100).rounded())
-        } set: { new in
-            // Leaving the field unchanged must not turn two thirds into 67%.
-            if new != Int((value * 100).rounded()) { onChange(Double(new) / 100) }
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Theme.note).foregroundStyle(.secondary)
-            HStack(spacing: 3) {
-                TextField(title, value: percent, format: .number).labelsHidden()
-                    .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 42)
-                Text("%").font(Theme.body).foregroundStyle(.secondary)
-                Stepper(title, value: percent, in: 0...100).labelsHidden()
-            }
         }
     }
 }
