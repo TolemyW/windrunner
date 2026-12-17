@@ -16,7 +16,7 @@ WindRunner 可以用快捷键、菜单栏，或把窗口拖到屏幕边缘来排
 | **速度** | 约半秒，跨显示器时偶尔超过一秒 | 不用等待辅助指令 |
 | **适合** | 不想授予辅助功能权限 | 更看重速度 |
 
-两种模式功能相同，可以随时切换。无论哪种模式，WindRunner 都不录屏、不监听打字，自身也不联网。详见[权限与隐私](docs/permissions.md)（英文）。
+两种模式功能相同，可以随时切换。无论哪种模式，WindRunner 都不录屏、不监听打字，也不会在后台联网。详见[权限与隐私](docs/permissions.md)（英文）。
 
 > [!NOTE]
 > WindRunner 还处于早期阶段。快捷指令模式已在 macOS 27.3 和双显示器上测试过；辅助功能模式还需要更多实际测试，欢迎[反馈](https://github.com/TolemyW/windrunner/issues)。
@@ -36,7 +36,16 @@ WindRunner 可以用快捷键、菜单栏，或把窗口拖到屏幕边缘来排
 
 ## 安装
 
-目前还没有预编译的下载。编译需要 macOS 14 和 Xcode 16 或更高版本。
+需要 macOS 14 或更高版本，支持 Apple 芯片和 Intel。
+
+1. 在 [Releases](https://github.com/TolemyW/windrunner/releases) 下载最新的 `WindRunner-….zip`，解压后把 WindRunner 移到“应用程序”。
+2. 打开 App。它没有经过苹果公证，首次打开会被 macOS 拦截。请到“系统设置 › 隐私与安全性”，点击“仍要打开”。
+
+首次启动会自动打开设置窗口，界面目前只有英文。更新时，在 General 设置页点击 **Check for Updates**，再用新下载的 App 替换旧的。设置会保留，但 macOS 可能会重新询问权限。
+
+### 从源码编译
+
+需要 Xcode 16 或更高版本。
 
 ```sh
 git clone https://github.com/TolemyW/windrunner.git
@@ -44,8 +53,6 @@ cd windrunner
 make install        # 编译并复制到 /Applications
 open /Applications/WindRunner.app
 ```
-
-首次启动会自动打开设置窗口。App 界面目前只有英文。
 
 ### 设置快捷指令模式
 

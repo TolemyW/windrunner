@@ -21,7 +21,7 @@ Window managers normally need the Accessibility permission, which also lets an a
 | **Speed** | About half a second, sometimes over a second between displays | No helper process to wait for |
 | **Choose it if** | You do not want to grant Accessibility access | You prefer speed |
 
-Both modes have the same features, and you can switch at any time. In either mode, WindRunner never records the screen, never monitors typing and makes no network connections of its own. See [Permissions and privacy](docs/permissions.md).
+Both modes have the same features, and you can switch at any time. In either mode, WindRunner never records the screen, never monitors typing and never connects to the network in the background. See [Permissions and privacy](docs/permissions.md).
 
 > [!NOTE]
 > WindRunner is at an early stage. Shortcuts mode has been tested on macOS 27.3 with two displays. Accessibility mode still needs testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
@@ -43,7 +43,16 @@ Both modes have the same features, and you can switch at any time. In either mod
 
 ## Install
 
-There are no prebuilt downloads yet. Building needs macOS 14 or later and Xcode 16 or later.
+Requires macOS 14 or later, on Apple silicon or Intel.
+
+1. Download the newest `WindRunner-….zip` from [Releases](https://github.com/TolemyW/windrunner/releases), unzip it and move WindRunner to Applications.
+2. Open it. The app is not notarized by Apple, so macOS blocks it the first time. To allow it, open **System Settings › Privacy & Security** and click **Open Anyway**.
+
+The settings window opens on first launch. To update, click **Check for Updates** in the General settings, then replace the app with the new download. Your settings are kept, but macOS may ask for permissions again.
+
+### Build from source
+
+This needs Xcode 16 or later.
 
 ```sh
 git clone https://github.com/TolemyW/windrunner.git
@@ -51,8 +60,6 @@ cd windrunner
 make install        # builds the app and copies it to /Applications
 open /Applications/WindRunner.app
 ```
-
-The settings window opens on first launch.
 
 ### Set up Shortcuts mode
 

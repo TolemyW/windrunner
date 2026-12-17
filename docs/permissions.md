@@ -26,8 +26,9 @@ On macOS 27.3 and later, Accessibility access can be granted for selected apps o
 
 ## Network and data
 
-WindRunner has no analytics and no update checks, and opens no network connections itself. Two things you start by hand do use the network:
+WindRunner has no analytics and never connects to the network in the background. These things, which you start by hand, do use the network:
 
+- **Checking for updates.** When you click **Check for Updates**, WindRunner asks GitHub for the list of releases. GitHub sees your IP address and the app and macOS version, as with any download.
 - **Add…** runs Apple's `shortcuts sign` tool, which signs the helper shortcut through an Apple service. The file contains four window actions and no information about you.
 - **Help** opens the project page in your browser.
 
