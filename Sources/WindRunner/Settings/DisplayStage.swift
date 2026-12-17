@@ -146,7 +146,7 @@ private struct MiniDisplay: View {
 }
 
 /// Layered currents of air, in WindRunner's colors.
-private struct Wallpaper: View {
+struct Wallpaper: View {
     private static let layers: [(height: Double, swell: Double, phase: Double, top: Color, bottom: Color)] = [
         (0.30, 0.10, 0.2, Color(red: 0.36, green: 0.78, blue: 0.80), Color(red: 0.13, green: 0.52, blue: 0.66)),
         (0.46, 0.12, 1.5, Color(red: 0.20, green: 0.64, blue: 0.74), Color(red: 0.07, green: 0.38, blue: 0.56)),
