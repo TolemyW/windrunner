@@ -147,13 +147,16 @@ enum CommandIcon {
     private static func symbol(_ name: String) -> NSImage? { NSImage(systemSymbolName: name, accessibilityDescription: nil) }
 
     private static func tile(_ unit: UnitRect) -> NSImage {
-        let image = NSImage(size: NSSize(width: 20, height: 13), flipped: true) { bounds in
-            NSBezierPath(roundedRect: bounds, xRadius: 2.5, yRadius: 2.5).addClip()
-            NSColor.black.withAlphaComponent(0.3).setFill()
-            bounds.fill()
+        let image = NSImage(size: NSSize(width: 20, height: 14), flipped: true) { bounds in
+            NSColor.black.withAlphaComponent(0.55).setStroke()
+            let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.6, dy: 0.6), xRadius: 3, yRadius: 3)
+            outline.lineWidth = 1.2
+            outline.stroke()
+            let area = bounds.insetBy(dx: 2.5, dy: 2.5)
             NSColor.black.setFill()
-            NSRect(x: unit.x * bounds.width, y: unit.y * bounds.height,
-                   width: unit.width * bounds.width, height: unit.height * bounds.height).fill()
+            NSBezierPath(roundedRect: NSRect(x: area.minX + unit.x * area.width, y: area.minY + unit.y * area.height,
+                                             width: unit.width * area.width, height: unit.height * area.height),
+                         xRadius: 1, yRadius: 1).fill()
             return true
         }
         image.isTemplate = true

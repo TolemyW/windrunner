@@ -7,6 +7,7 @@ import WindRunnerCore
 struct LayoutDragArea: NSViewRepresentable {
     let unit: UnitRect
     @Binding var isDragging: Bool
+    @Binding var isHovering: Bool
     let onChange: (UnitRect) -> Void
 
     func makeNSView(context: Context) -> DragView { DragView() }
@@ -15,12 +16,14 @@ struct LayoutDragArea: NSViewRepresentable {
         view.unit = unit
         view.onChange = onChange
         view.onDragging = { isDragging = $0 }
+        view.onHovering = { isHovering = $0 }
     }
 
     final class DragView: NSView {
         var unit = UnitRect.full
         var onChange: (UnitRect) -> Void = { _ in }
         var onDragging: (Bool) -> Void = { _ in }
+        var onHovering: (Bool) -> Void = { _ in }
         private var editor: LayoutEditor?
 
         override var isFlipped: Bool { true }
@@ -30,9 +33,11 @@ struct LayoutDragArea: NSViewRepresentable {
         override func updateTrackingAreas() {
             super.updateTrackingAreas()
             trackingAreas.forEach(removeTrackingArea)
-            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
         }
 
+        override func mouseEntered(with event: NSEvent) { onHovering(true) }
+        override func mouseExited(with event: NSEvent) { onHovering(false) }
         override func cursorUpdate(with event: NSEvent) { updateCursor(event) }
         override func mouseMoved(with event: NSEvent) { updateCursor(event) }
 
