@@ -14,6 +14,9 @@ public struct UnitRect: Codable, Hashable, Sendable {
     public var maxX: Double { x + width }
     public var maxY: Double { y + height }
 
+    /// Whether this lies within a display and is not empty. Stored settings may have been edited by hand.
+    var isUsable: Bool { x >= 0 && y >= 0 && width > 0 && height > 0 && maxX <= 1.0001 && maxY <= 1.0001 }
+
     public static let full = UnitRect(x: 0, y: 0, width: 1, height: 1)
     public static let leftHalf = UnitRect(x: 0, y: 0, width: 0.5, height: 1)
     public static let rightHalf = UnitRect(x: 0.5, y: 0, width: 0.5, height: 1)

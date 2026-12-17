@@ -35,6 +35,23 @@ public struct WindowCommand: Codable, Hashable, Identifiable, Sendable {
 
     public var isCustom: Bool { id.hasPrefix(Self.customPrefix) }
 
+    public enum Side: Sendable { case left, right }
+
+    /// For Left and Right: the direction in which repeating the command continues.
+    public var side: Side? {
+        switch id {
+        case "left": .left
+        case "right": .right
+        default: nil
+        }
+    }
+
+    /// The layout a built-in command comes with, if the user has changed it.
+    public var changedFrom: WindowAction? {
+        guard let standard = Self.defaults.first(where: { $0.id == id })?.action, standard != action else { return nil }
+        return standard
+    }
+
     public static func custom(id: String, name: String, rect: UnitRect) -> WindowCommand {
         WindowCommand(id: customPrefix + id, name: name, action: .tile(rect), group: customGroup)
     }

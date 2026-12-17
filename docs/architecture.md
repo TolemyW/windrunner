@@ -39,4 +39,4 @@ Edges within 40 points of the display edge count as touching it. On displays tha
 
 ## Settings
 
-`Settings` is stored as JSON in user defaults. Every key is optional when reading, and `normalize()` refreshes the built-in commands while keeping the user's shortcuts, so older settings keep loading. Give new properties a default value and decode them with `decodeIfPresent`.
+`Settings` is stored as JSON in user defaults. Every key is optional when reading, and `normalize()` refreshes the built-in commands while keeping the user's layouts and shortcuts, so older settings keep loading. Give new properties a default value and decode them with `decodeIfPresent`.

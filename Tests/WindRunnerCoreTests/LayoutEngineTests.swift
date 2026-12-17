@@ -17,7 +17,7 @@ final class LayoutEngineTests: XCTestCase {
         var window = CGRect(x: 1700, y: 100, width: 800, height: 600)
         var steps: [CGRect] = []
         for _ in 0..<4 {
-            window = engine.target(for: .tile(.leftHalf), window: window)!
+            window = engine.target(for: .tile(.leftHalf), side: .left, window: window)!
             steps.append(window)
         }
         XCTAssertEqual(steps, [
@@ -31,23 +31,36 @@ final class LayoutEngineTests: XCTestCase {
     func testRepeatedRightAcceptsMenuBarOffsetAndWideWindows() {
         // Shifted down and shortened by a menu bar, as macOS does on displays that auto-hide it.
         let shifted = CGRect(x: 1512, y: 30, width: 960, height: 1050)
-        XCTAssertEqual(engine.target(for: .tile(.leftHalf), window: shifted), CGRect(x: 756, y: 33, width: 756, height: 949))
+        XCTAssertEqual(engine.target(for: .tile(.leftHalf), side: .left, window: shifted), CGRect(x: 756, y: 33, width: 756, height: 949))
         // An app that cannot get as narrow as half the display.
         let wide = CGRect(x: 612, y: 33, width: 900, height: 949)
-        XCTAssertEqual(engine.target(for: .tile(.rightHalf), window: wide), CGRect(x: 1512, y: 0, width: 960, height: 1080))
+        XCTAssertEqual(engine.target(for: .tile(.rightHalf), side: .right, window: wide), CGRect(x: 1512, y: 0, width: 960, height: 1080))
     }
 
     func testRepeatCanBeDisabled() {
         var engine = engine
         engine.repeatAcrossDisplays = false
         let half = CGRect(x: 1512, y: 0, width: 960, height: 1080)
-        XCTAssertEqual(engine.target(for: .tile(.leftHalf), window: half), half)
+        XCTAssertEqual(engine.target(for: .tile(.leftHalf), side: .left, window: half), half)
+    }
+
+    func testRepeatWorksWithAdjustedSizes() {
+        let wide = UnitRect(x: 0, y: 0, width: 0.8, height: 1)
+        let placed = engine.frame(for: wide, in: external)
+        XCTAssertEqual(engine.target(for: .tile(wide), side: .left, window: placed),
+                       engine.frame(for: UnitRect(x: 0.2, y: 0, width: 0.8, height: 1), in: laptop))
+    }
+
+    func testOnlyLeftAndRightContinue() {
+        let third = engine.frame(for: .columns(0, 1, of: 3), in: external)
+        XCTAssertEqual(engine.target(for: .tile(.columns(0, 1, of: 3)), window: third), third)
+        XCTAssertEqual(WindowCommand.defaults.filter { $0.side != nil }.map(\.id), ["left", "right"])
     }
 
     func testRepeatWorksWithMargins() {
         let engine = LayoutEngine(displays: [laptop, external], margin: 20)
         let half = engine.frame(for: .leftHalf, in: external)
-        XCTAssertEqual(engine.target(for: .tile(.leftHalf), window: half), engine.frame(for: .rightHalf, in: laptop))
+        XCTAssertEqual(engine.target(for: .tile(.leftHalf), side: .left, window: half), engine.frame(for: .rightHalf, in: laptop))
     }
 
     func testMovingBetweenDisplaysKeepsLayoutAndWraps() {
