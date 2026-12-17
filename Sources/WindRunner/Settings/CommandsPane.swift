@@ -59,9 +59,8 @@ struct CommandsPane: View {
     private func detail(_ command: Binding<WindowCommand>) -> some View {
         VStack(spacing: 0) {
             // Outside the part that is rebuilt per command, so the window glides from one layout to the next.
-            DisplayStage(action: command.wrappedValue.action, repeats: model.settings.repeatAcrossDisplays,
-                         isEditable: command.wrappedValue.isCustom) { command.wrappedValue.action = .tile($0) }
-                .frame(height: 380)
+            DisplayStage(action: command.wrappedValue.action) { command.wrappedValue.action = .tile($0) }
+                .frame(height: 390)
             Divider()
             CommandDetail(model: model, command: command) { selection.map(delete) }.id(selection)
         }
@@ -122,6 +121,17 @@ private struct CommandDetail: View {
                 Label("macOS or another app already uses this shortcut. Choose a different one.", systemImage: "exclamationmark.triangle.fill")
                     .font(Theme.note).foregroundStyle(.orange)
             }
+            if case .tile(let unit) = command.action {
+                HStack(spacing: 14) {
+                    PercentField("Width", value: unit.width) { edit(unit, $0) { $0.setWidth($1) } }
+                    PercentField("Height", value: unit.height) { edit(unit, $0) { $0.setHeight($1) } }
+                    PercentField("Left", value: unit.x) { edit(unit, $0) { $0.setX($1) } }
+                    PercentField("Top", value: unit.y) { edit(unit, $0) { $0.setY($1) } }
+                    Spacer(minLength: 0)
+                    if let standard = command.changedFrom { Button("Reset") { command.action = standard }.help("Use the original size and position") }
+                }
+                .padding(.top, 4)
+            }
             HStack {
                 Toggle("Show in menu", isOn: $command.showInMenu).font(Theme.body)
                 Spacer()
@@ -133,17 +143,56 @@ private struct CommandDetail: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    private func edit(_ unit: UnitRect, _ value: Double, _ change: (inout UnitRect, Double) -> Void) {
+        var unit = unit
+        change(&unit, value)
+        command.action = .tile(unit)
+    }
+
     private var explanation: String {
         switch command.action {
-        case .tile(let unit):
-            let size = "\(Int((unit.width * 100).rounded()))% of the display’s width, \(Int((unit.height * 100).rounded()))% of its height."
-            if command.isCustom { return size + "\nDrag on the display above to change it." }
-            let continues = model.settings.repeatAcrossDisplays && (unit == .leftHalf || unit == .rightHalf)
-            return continues ? size + "\nPress again to continue on the next display." : size
+        case .tile:
+            let hint = "Drag the window or its edges to change it."
+            return model.settings.repeatAcrossDisplays && command.side != nil
+                ? hint + "\nRepeat to continue on the next display." : hint
         case .moveToDisplay:
             return Displays.fullFrames.count > 1 ? "Moves the window and keeps its layout." : "Connect a second display to use this command."
         case .center: return "Centers the window without resizing it."
         case .restore: return "Returns the window to its size and position before WindRunner moved it."
+        }
+    }
+}
+
+/// A percentage that can be typed or stepped.
+private struct PercentField: View {
+    let title: String
+    let value: Double
+    let onChange: (Double) -> Void
+
+    init(_ title: String, value: Double, onChange: @escaping (Double) -> Void) {
+        self.title = title
+        self.value = value
+        self.onChange = onChange
+    }
+
+    private var percent: Binding<Int> {
+        Binding {
+            Int((value * 100).rounded())
+        } set: { new in
+            // Leaving the field unchanged must not turn two thirds into 67%.
+            if new != Int((value * 100).rounded()) { onChange(Double(new) / 100) }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(Theme.note).foregroundStyle(.secondary)
+            HStack(spacing: 3) {
+                TextField(title, value: percent, format: .number).labelsHidden()
+                    .multilineTextAlignment(.trailing).monospacedDigit().frame(width: 42)
+                Text("%").font(Theme.body).foregroundStyle(.secondary)
+                Stepper(title, value: percent, in: 0...100).labelsHidden()
+            }
         }
     }
 }

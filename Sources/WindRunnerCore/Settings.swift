@@ -43,8 +43,8 @@ public struct Settings: Codable, Equatable, Sendable {
         normalize()
     }
 
-    /// Brings stored commands in line with this version: built-in names and actions come from the
-    /// app, the user's shortcuts and visibility are kept, and custom commands follow at the end.
+    /// Brings stored commands in line with this version: built-in names come from the app, the user's
+    /// layouts, shortcuts and visibility are kept, and custom commands follow at the end.
     mutating func normalize() {
         let stored = Dictionary(commands.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let builtIn = WindowCommand.defaults.map { command in
@@ -52,6 +52,8 @@ public struct Settings: Codable, Equatable, Sendable {
             if let saved = stored[command.id] {
                 command.hotkey = saved.hotkey
                 command.showInMenu = saved.showInMenu
+                // Only layouts can be changed; what the other commands do is fixed.
+                if case .tile = command.action, case .tile(let unit) = saved.action, unit.isUsable { command.action = saved.action }
             }
             return command
         }

@@ -43,6 +43,23 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.margin, Settings.marginRange.upperBound)
     }
 
+    func testAdjustedLayoutsAreKept() throws {
+        var settings = Settings()
+        let index = try XCTUnwrap(settings.commands.firstIndex { $0.id == "left" })
+        XCTAssertNil(settings.commands[index].changedFrom)
+        settings.commands[index].action = .tile(.columns(0, 5, of: 8))
+        let decoded = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(decoded.commands[index].action, .tile(.columns(0, 5, of: 8)))
+        XCTAssertEqual(decoded.commands[index].changedFrom, .tile(.leftHalf))
+    }
+
+    func testUnusableStoredLayoutsAreReplaced() {
+        var settings = Settings()
+        settings.commands[0].action = .tile(UnitRect(x: 0.5, y: 0, width: 3, height: 1))
+        settings.normalize()
+        XCTAssertEqual(settings.commands[0].action, .tile(.leftHalf))
+    }
+
     func testHotkeyRules() {
         XCTAssertFalse(Hotkey(keyCode: 0, modifiers: []).isValid)
         XCTAssertFalse(Hotkey(keyCode: 0, modifiers: .shift).isValid)

@@ -76,13 +76,14 @@ final class AppModel {
 
     func canRun(_ command: WindowCommand, on window: TargetWindow?) -> Bool {
         guard let window, !isIgnored(window.bundleID) else { return false }
-        return engine.target(for: command.action, window: window.frame, original: history.original(for: window.id)) != nil
+        return engine.target(for: command.action, side: command.side, window: window.frame,
+                             original: history.original(for: window.id)) != nil
     }
 
     @discardableResult
     func run(_ command: WindowCommand) -> Bool {
         guard let window = WindowInspector.frontWindow(), !isIgnored(window.bundleID) else { return false }
-        guard let frame = engine.target(for: command.action, window: window.frame,
+        guard let frame = engine.target(for: command.action, side: command.side, window: window.frame,
                                         original: history.original(for: window.id)) else {
             NSSound.beep()
             return false

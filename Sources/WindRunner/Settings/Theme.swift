@@ -5,8 +5,8 @@ import SwiftUI
 /// Controls follow the user's system accent color. WindRunner's own colors appear only on the stage,
 /// so that the window being arranged is always the brightest thing in view.
 enum Theme {
-    /// Titles use the expanded width of the system font: type that is stretched like a window.
-    static let title = Font.system(size: 22, weight: .semibold).width(.expanded)
+    // The standard system font throughout: San Francisco, with PingFang for Chinese names.
+    static let title = Font.system(size: 20, weight: .semibold)
     static let label = Font.system(size: 13, weight: .semibold)
     static let body = Font.system(size: 13)
     static let note = Font.system(size: 12)

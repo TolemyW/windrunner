@@ -36,13 +36,16 @@ public struct LayoutEngine: Sendable {
     }
 
     /// The frame `action` should give `window`, or `nil` if the action does not apply.
-    public func target(for action: WindowAction, window: CGRect, original: CGRect? = nil) -> CGRect? {
+    ///
+    /// With `side`, repeating the action continues on the adjacent display in that direction.
+    public func target(for action: WindowAction, side: WindowCommand.Side? = nil, window: CGRect,
+                       original: CGRect? = nil) -> CGRect? {
         guard let current = displayIndex(for: window) else { return nil }
         let area = displays[current]
         switch action {
         case .tile(let unit):
-            if repeatAcrossDisplays, let (next, nextUnit) = continuation(of: unit, window: window, from: current) {
-                return frame(for: nextUnit, in: displays[next])
+            if repeatAcrossDisplays, let side, let next = continuation(of: unit, side: side, window: window, from: current) {
+                return frame(for: unit.mirrored, in: displays[next])
             }
             return frame(for: unit, in: area)
         case .moveToDisplay(let offset):
@@ -85,23 +88,19 @@ public struct LayoutEngine: Sendable {
         return UnitRect(x: x0, y: y0, width: max(x1 - x0, 0), height: max(y1 - y0, 0))
     }
 
-    /// If `window` already sits in the left or right half, the half of the adjacent display to continue to.
-    private func continuation(of unit: UnitRect, window: CGRect, from current: Int) -> (Int, UnitRect)? {
-        let step: Int
-        switch unit {
-        case .leftHalf: step = -1
-        case .rightHalf: step = 1
-        default: return nil
-        }
-        guard displays.indices.contains(current + step) else { return nil }
-        let area = displays[current], half = frame(for: unit, in: area)
+    /// The adjacent display to continue on, if `window` already has the layout `unit`.
+    private func continuation(of unit: UnitRect, side: WindowCommand.Side, window: CGRect, from current: Int) -> Int? {
+        let next = current + (side == .left ? -1 : 1)
+        guard displays.indices.contains(next) else { return nil }
+        let area = displays[current], wanted = frame(for: unit, in: area)
         let near = Self.alignmentTolerance
         // Some apps cannot shrink to half a display, so accept wider windows aligned to the same side.
-        guard window.width <= area.width * 0.75, abs(window.height - half.height) <= Self.edgeTolerance else { return nil }
-        let aligned = step < 0
-            ? abs(window.minX - half.minX) <= near
-            : abs(window.minX - half.minX) <= near || abs(window.maxX - half.maxX) <= near
-        return aligned ? (current + step, step < 0 ? .rightHalf : .leftHalf) : nil
+        guard window.width <= max(area.width * 0.75, wanted.width + near),
+              abs(window.height - wanted.height) <= Self.edgeTolerance,
+              abs(window.minY - wanted.minY) <= Self.edgeTolerance else { return nil }
+        let aligned = abs(window.minX - wanted.minX) <= near
+            || (side == .right && abs(window.maxX - wanted.maxX) <= near)
+        return aligned ? next : nil
     }
 }
 
