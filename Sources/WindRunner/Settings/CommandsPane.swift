@@ -4,6 +4,8 @@ import WindRunnerCore
 struct CommandsPane: View {
     @Bindable var model: AppModel
     @State private var selection: String? = WindowCommand.defaults.first?.id
+    /// The command just added, whose name is ready to be typed.
+    @State private var newCommand: String?
 
     private static let groupTitles = [
         0: "Halves", 1: "Quarters", 2: "Thirds", 3: "Two thirds", 4: "Displays", 5: "Size and position",
@@ -51,7 +53,12 @@ struct CommandsPane: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
                 .environment(\.defaultMinListRowHeight, 18)
-                .onChange(of: selection) { _, id in if let id { scroll.scrollTo(id) } }
+                .onChange(of: selection) { _, id in 
+                    guard let id else { return }
+                    if id != newCommand { newCommand = nil }
+                    // Once the list has the row of a command that was just added.
+                    DispatchQueue.main.async { scroll.scrollTo(id) }
+                }
             }
             Divider()
             Button("New Command", systemImage: "plus", action: addCommand)
@@ -67,13 +74,15 @@ struct CommandsPane: View {
             DisplayStage(action: command.wrappedValue.action) { command.wrappedValue.action = .tile($0) }
                 .frame(height: 400)
             Divider()
-            CommandDetail(model: model, command: command) { selection.map(delete) }.id(selection)
+            CommandDetail(model: model, command: command, isNew: newCommand == command.wrappedValue.id) { selection.map(delete) }
+                .id(selection)
         }
     }
 
     private func addCommand() {
         let command = WindowCommand.custom(id: UUID().uuidString, name: "New Command", rect: .columns(1, 3, of: 4))
         model.settings.commands.append(command)
+        newCommand = command.id
         selection = command.id
     }
 
@@ -107,7 +116,9 @@ private struct CommandRow: View {
 private struct CommandDetail: View {
     let model: AppModel
     @Binding var command: WindowCommand
+    let isNew: Bool
     let delete: () -> Void
+    @FocusState private var isNaming: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.rowSpacing) {
@@ -115,6 +126,10 @@ private struct CommandDetail: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if command.isCustom {
                         TextField("Name", text: $command.name).textFieldStyle(.plain).font(Theme.title)
+                            .focused($isNaming).onSubmit { isNaming = false }
+                            .padding(.horizontal, 10).frame(height: 34)
+                            .fieldBackground(isActive: isNaming)
+                            .onAppear { if isNew { isNaming = true } }
                     } else {
                         Text(command.name).font(Theme.title)
                     }
@@ -147,6 +162,9 @@ private struct CommandDetail: View {
     private var explanation: String {
         switch command.action {
         case .tile:
+            if command.isCustom && command.hotkey == nil {
+                return "Name it, drag the window above to set its area, then record a shortcut. Changes are saved as you make them."
+            }
             let hint = "Drag the window or its edges to change it."
             return model.settings.repeatAcrossDisplays && command.side != nil
                 ? hint + "\nRepeat to continue on the next display." : hint
