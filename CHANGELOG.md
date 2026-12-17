@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-17
+
+First preview. Accessibility mode, drag to snap, recording shortcuts and opening at login have had little or no testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
+
 ### Added
 
 - Menu bar app with layouts for halves, quarters, thirds, two thirds, center and maximize
@@ -15,3 +19,5 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Command line options to run commands from scripts
 - Guided setup, and on-screen messages that explain why a command failed
 - Settings with a preview of each command; drag it or type percentages to adjust any layout
+- A list of open apps that can be ignored with a click
+- Check for updates, only when you ask

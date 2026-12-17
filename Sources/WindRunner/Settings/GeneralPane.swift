@@ -28,7 +28,7 @@ struct GeneralPane: View {
                               note: "Open WindRunner again from Finder or Spotlight to get back here.")
                 }
                 HStack {
-                    Text("Version \(AppInfo.version)").font(Theme.note).foregroundStyle(.secondary)
+                    UpdateCheck()
                     Spacer()
                     Button("Restore Defaults…") { confirmsReset = true }
                 }
