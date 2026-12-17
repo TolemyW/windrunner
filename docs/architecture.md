@@ -8,7 +8,7 @@ Sources/
   WindRunner/       The menu bar app: windows, shortcuts, menus, settings, permissions.
 Tests/
   WindRunnerCoreTests/
-Resources/          Info.plist
+Resources/          Info.plist, and the logo as SVG
 scripts/            Packaging and icon generation
 ```
 

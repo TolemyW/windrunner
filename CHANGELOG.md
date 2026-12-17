@@ -4,6 +4,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Changed
+
+- New logo for the app and the menu bar
+
 ## [0.1.0] - 2026-12-17
 
 First preview. Accessibility mode, drag to snap, recording shortcuts and opening at login have had little or no testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
