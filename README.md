@@ -24,7 +24,7 @@ Window managers normally need the Accessibility permission, which also lets an a
 Both modes have the same features, and you can switch at any time. In either mode, WindRunner never records the screen, never monitors typing and never connects to the network in the background. See [Permissions and privacy](docs/permissions.md).
 
 > [!NOTE]
-> WindRunner is at an early stage. Shortcuts mode has been tested on macOS 27.3 with two displays. Accessibility mode still needs testing on real setups; [reports are welcome](https://github.com/TolemyW/windrunner/issues).
+> WindRunner is a preview. Both modes have been tested on macOS 27.3 with two displays. If something does not work on your macOS version or setup, [please report it](https://github.com/TolemyW/windrunner/issues).
 
 <p align="center"><img src="docs/images/commands.png" width="680" alt="The Commands settings, with a preview of the layout that can be dragged to change it"></p>
 

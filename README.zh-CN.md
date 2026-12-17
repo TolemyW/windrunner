@@ -19,7 +19,7 @@ WindRunner 可以用快捷键、菜单栏，或把窗口拖到屏幕边缘来排
 两种模式功能相同，可以随时切换。无论哪种模式，WindRunner 都不录屏、不监听打字，也不会在后台联网。详见[权限与隐私](docs/permissions.md)（英文）。
 
 > [!NOTE]
-> WindRunner 还处于早期阶段。快捷指令模式已在 macOS 27.3 和双显示器上测试过；辅助功能模式还需要更多实际测试，欢迎[反馈](https://github.com/TolemyW/windrunner/issues)。
+> WindRunner 目前是预览版，两种模式都已在 macOS 27.3 和双显示器上测试过。如果在你的系统版本或设备上有问题，欢迎[反馈](https://github.com/TolemyW/windrunner/issues)。
 
 ## 功能
 
