@@ -38,7 +38,7 @@ For maintainers:
 2. In `CHANGELOG.md`, rename *Unreleased* to the version and date, for example `## [0.1.0] - 2026-12-31`.
 3. Merge to `main`, then push a matching tag: `git tag v0.1.0 && git push origin v0.1.0`.
 
-The release workflow builds a universal app and publishes it with the changelog section as its notes. Versions before 1.0 are marked as previews. It stops if the tag, `Info.plist` and changelog do not match. To check the files first, run `./scripts/make-release.sh 0.1.0`.
+The release workflow builds a universal app and publishes it with the changelog section as its notes. The release is marked as the latest, not as a pre-release. It stops if the tag, `Info.plist` and changelog do not match. To check the files first, run `./scripts/make-release.sh 0.1.0`.
 
 ## Principles
 
