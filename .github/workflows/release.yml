@@ -24,7 +24,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Versions before 1.0 are previews.
-          case "$GITHUB_REF_NAME" in v0.*) preview=--prerelease ;; *) preview= ;; esac
           gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 \
-            --verify-tag --title "WindRunner ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md $preview
+            --verify-tag --title "WindRunner ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md --latest
