@@ -4,6 +4,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
 ### Added
 
 - A `.dmg` download: open it and drag WindRunner to Applications. The `.zip` is still there
