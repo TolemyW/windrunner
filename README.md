@@ -45,7 +45,7 @@ Both modes have the same features, and you can switch at any time. In either mod
 
 Requires macOS 14 or later, on Apple silicon or Intel.
 
-1. Download the newest `WindRunner-….zip` from [Releases](https://github.com/TolemyW/windrunner/releases), unzip it and move WindRunner to Applications.
+1. Download the newest `WindRunner-….dmg` from [Releases](https://github.com/TolemyW/windrunner/releases), open it and drag WindRunner to Applications. A `.zip` with the same app is there too.
 2. Open it. The app is not notarized by Apple, so macOS blocks it the first time. To allow it, open **System Settings › Privacy & Security** and click **Open Anyway**.
 
 The settings window opens on first launch. To update, click **Check for Updates** in the General settings, then replace the app with the new download. Your settings are kept, but macOS may ask for permissions again.

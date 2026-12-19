@@ -24,5 +24,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 \
+          gh release create "$GITHUB_REF_NAME" dist/*.dmg dist/*.zip dist/*.sha256 \
             --verify-tag --title "WindRunner ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md --latest

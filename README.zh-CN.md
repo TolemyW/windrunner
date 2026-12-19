@@ -38,7 +38,7 @@ WindRunner 可以用快捷键、菜单栏，或把窗口拖到屏幕边缘来排
 
 需要 macOS 14 或更高版本，支持 Apple 芯片和 Intel。
 
-1. 在 [Releases](https://github.com/TolemyW/windrunner/releases) 下载最新的 `WindRunner-….zip`，解压后把 WindRunner 移到“应用程序”。
+1. 在 [Releases](https://github.com/TolemyW/windrunner/releases) 下载最新的 `WindRunner-….dmg`，打开后把 WindRunner 拖到“应用程序”。同一个 app 也有 `.zip` 版本。
 2. 打开 App。它没有经过苹果公证，首次打开会被 macOS 拦截。请到“系统设置 › 隐私与安全性”，点击“仍要打开”。
 
 首次启动会自动打开设置窗口，界面目前只有英文。更新时，在 General 设置页点击 **Check for Updates**，再用新下载的 App 替换旧的。设置会保留，但 macOS 可能会重新询问权限。
