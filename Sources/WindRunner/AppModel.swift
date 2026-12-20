@@ -104,7 +104,14 @@ final class AppModel {
     private func move(_ window: TargetWindow, to frame: CGRect) -> Bool {
         onWillMove?()
         do {
-            try backend.apply(frame, to: window)
+            let backend = backend
+            // An app with a minimum size can end up larger than the layout. Keep it to the display
+            // edge the layout touches, so none of it is off the display.
+            if let actual = try backend.apply(frame, to: window), let fitted = engine.fitted(actual, to: frame) {
+                let moved = TargetWindow(id: window.id, pid: window.pid, bundleID: window.bundleID,
+                                         appName: window.appName, frame: actual)
+                _ = try backend.apply(fitted, to: moved)
+            }
             history.record(window: window.id, before: window.frame, after: WindowInspector.frame(of: window.id) ?? frame)
             lastError = nil
             if settings.mode == .shortcuts { helperState = .ready }

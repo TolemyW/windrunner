@@ -7,7 +7,12 @@ import WindRunnerCore
 struct ShortcutsBackend: WindowBackend {
     let shortcutName: String
 
-    func apply(_ frame: CGRect, to window: TargetWindow) throws {
+    func apply(_ frame: CGRect, to window: TargetWindow) throws -> CGRect? {
+        try move(window, to: frame)
+        return WindowInspector.frame(of: window.id)
+    }
+
+    private func move(_ window: TargetWindow, to frame: CGRect) throws {
         let script = "tell application \"Shortcuts Events\" to run shortcut \(Self.quoted(shortcutName)) "
             + "with input \(Self.quoted(HelperShortcut.input(for: frame)))"
         var previous: CGSize?

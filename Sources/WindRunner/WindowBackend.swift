@@ -4,7 +4,9 @@ import Foundation
 /// Moves windows. There is one implementation per `ControlMode`.
 @MainActor
 protocol WindowBackend {
-    func apply(_ frame: CGRect, to window: TargetWindow) throws
+    /// Moves `window` to `frame`. Returns the frame the window ended up with, if it can be read: an
+    /// app with a minimum size can stay larger than `frame`.
+    func apply(_ frame: CGRect, to window: TargetWindow) throws -> CGRect?
 }
 
 enum BackendError: LocalizedError, Equatable {
