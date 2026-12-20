@@ -139,4 +139,28 @@ final class LayoutEngineTests: XCTestCase {
         // Wider than the display: it starts at the left edge.
         XCTAssertEqual(engine.fitted(CGRect(x: 756, y: 33, width: 1600, height: 949), to: engine.frame(for: .rightHalf, in: laptop))?.minX, 0)
     }
+
+    func testPlacesAKnownLargerSizeInOneMove() {
+        let right = engine.frame(for: .rightHalf, in: laptop)
+        XCTAssertEqual(engine.placed(right, size: CGSize(width: 900, height: 949)), CGRect(x: 612, y: 33, width: 900, height: 949))
+        XCTAssertEqual(engine.placed(right, size: right.size), right)
+        // Smaller, as when the display the window came from limits it: it starts at the target.
+        XCTAssertEqual(engine.placed(right, size: CGSize(width: 600, height: 900)).origin, right.origin)
+    }
+
+    func testMinimumSizesAreLearnedAndCorrected() {
+        var sizes = MinimumSizes()
+        let half = CGSize(width: 756, height: 949)
+        XCTAssertEqual(sizes.size(for: 7, wanted: half), half)
+        sizes.record(window: 7, wanted: half, actual: CGSize(width: 900, height: 949))
+        XCTAssertEqual(sizes.size(for: 7, wanted: half), CGSize(width: 900, height: 949))
+        XCTAssertEqual(sizes.size(for: 7, wanted: CGSize(width: 1512, height: 949)), CGSize(width: 1512, height: 949))
+        XCTAssertEqual(sizes.size(for: 8, wanted: half), half)
+        // Asked for the known minimum and got it: nothing changes.
+        sizes.record(window: 7, wanted: CGSize(width: 900, height: 949), actual: CGSize(width: 900, height: 949))
+        XCTAssertEqual(sizes.size(for: 7, wanted: half).width, 900)
+        // The window became narrower than the known minimum, so that was wrong.
+        sizes.record(window: 7, wanted: CGSize(width: 500, height: 949), actual: CGSize(width: 500, height: 949))
+        XCTAssertEqual(sizes.size(for: 7, wanted: half), half)
+    }
 }

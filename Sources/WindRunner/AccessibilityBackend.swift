@@ -5,7 +5,7 @@ import WindRunnerCore
 /// Moves windows directly with the Accessibility API.
 @MainActor
 struct AccessibilityBackend: WindowBackend {
-    func apply(_ frame: CGRect, to window: TargetWindow) throws -> CGRect? {
+    func apply(_ frame: CGRect, to window: TargetWindow, place: (CGSize) -> CGRect) throws -> CGRect? {
         let app = AXUIElementCreateApplication(window.pid)
         AXUIElementSetMessagingTimeout(app, 1)
         let element = try find(window, in: app)
@@ -19,9 +19,11 @@ struct AccessibilityBackend: WindowBackend {
         defer { if wasEnhanced { AXUIElementSetAttributeValue(app, enhanced as CFString, kCFBooleanTrue) } }
 
         // Size, position, size: the first resize makes room for the move, the second corrects a size
-        // that was limited by the display the window came from.
+        // that was limited by the display the window came from. A window that stayed larger than asked
+        // has a minimum size, so it goes where it fits.
         _ = set(size: frame.size, on: element)
-        let moved = set(position: frame.origin, on: element)
+        let origin = self.frame(of: element).map { place($0.size).origin } ?? frame.origin
+        let moved = set(position: origin, on: element)
         let resized = set(size: frame.size, on: element)
         if moved == .apiDisabled || resized == .apiDisabled {
             throw BackendError.accessibilityDenied(app: window.appName)

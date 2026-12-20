@@ -6,7 +6,10 @@ import Foundation
 protocol WindowBackend {
     /// Moves `window` to `frame`. Returns the frame the window ended up with, if it can be read: an
     /// app with a minimum size can stay larger than `frame`.
-    func apply(_ frame: CGRect, to window: TargetWindow) throws -> CGRect?
+    ///
+    /// A backend that resizes before it moves passes the size the window took to `place`, and moves
+    /// it to the frame that returns.
+    func apply(_ frame: CGRect, to window: TargetWindow, place: (CGSize) -> CGRect) throws -> CGRect?
 }
 
 enum BackendError: LocalizedError, Equatable {

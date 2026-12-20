@@ -95,6 +95,13 @@ public struct LayoutEngine: Sendable {
         return CGRect(origin: CGPoint(x: x, y: y), size: actual.size).rounded
     }
 
+    /// Where a window of `size` should go for `target`: at the target, or, if it is larger, moved as
+    /// `fitted(_:to:)` does.
+    public func placed(_ target: CGRect, size: CGSize) -> CGRect {
+        let window = CGRect(origin: target.origin, size: size)
+        return CGRect(origin: fitted(window, to: target)?.origin ?? target.origin, size: size)
+    }
+
     /// The fraction of `area` a window covers. Inverse of `frame(for:in:)`; edges close to the
     /// display edge snap to it so that a tiled window keeps its layout on another display.
     func unit(of window: CGRect, in area: CGRect) -> UnitRect {

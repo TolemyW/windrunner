@@ -7,7 +7,8 @@ import WindRunnerCore
 struct ShortcutsBackend: WindowBackend {
     let shortcutName: String
 
-    func apply(_ frame: CGRect, to window: TargetWindow) throws -> CGRect? {
+    /// The helper moves and resizes in one step, so `place` is not used.
+    func apply(_ frame: CGRect, to window: TargetWindow, place: (CGSize) -> CGRect) throws -> CGRect? {
         try move(window, to: frame)
         return WindowInspector.frame(of: window.id)
     }

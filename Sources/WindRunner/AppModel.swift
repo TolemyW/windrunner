@@ -39,6 +39,7 @@ final class AppModel {
     @ObservationIgnored private let hotkeys = HotkeyCenter()
     @ObservationIgnored private let snapper = DragSnapper()
     @ObservationIgnored private var history = RestoreHistory()
+    @ObservationIgnored private var minimumSizes = MinimumSizes()
     @ObservationIgnored private var lastFinished: TimeInterval = 0
 
     /// - Parameter isLive: False for one-off command line runs, which must neither save settings nor claim shortcuts.
@@ -104,13 +105,19 @@ final class AppModel {
     private func move(_ window: TargetWindow, to frame: CGRect) -> Bool {
         onWillMove?()
         do {
-            let backend = backend
+            let backend = backend, engine = engine
             // An app with a minimum size can end up larger than the layout. Keep it to the display
-            // edge the layout touches, so none of it is off the display.
-            if let actual = try backend.apply(frame, to: window), let fitted = engine.fitted(actual, to: frame) {
-                let moved = TargetWindow(id: window.id, pid: window.pid, bundleID: window.bundleID,
-                                         appName: window.appName, frame: actual)
-                _ = try backend.apply(fitted, to: moved)
+            // edge the layout touches, so none of it is off the display. A known minimum size places
+            // it there in one move; otherwise it is moved again.
+            let planned = engine.placed(frame, size: minimumSizes.size(for: window.id, wanted: frame.size))
+            let place = { (size: CGSize) in engine.placed(frame, size: size) }
+            if let actual = try backend.apply(planned, to: window, place: place) {
+                minimumSizes.record(window: window.id, wanted: frame.size, actual: actual.size)
+                if let fitted = engine.fitted(actual, to: frame) {
+                    let moved = TargetWindow(id: window.id, pid: window.pid, bundleID: window.bundleID,
+                                             appName: window.appName, frame: actual)
+                    _ = try backend.apply(fitted, to: moved, place: place)
+                }
             }
             history.record(window: window.id, before: window.frame, after: WindowInspector.frame(of: window.id) ?? frame)
             lastError = nil
