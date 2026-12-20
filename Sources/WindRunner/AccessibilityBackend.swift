@@ -36,6 +36,16 @@ struct AccessibilityBackend: WindowBackend {
         return self.frame(of: element)
     }
 
+    /// The frame of the window that has keyboard focus in the app with `pid`, if it can be read.
+    static func focusedWindowFrame(of pid: pid_t) -> CGRect? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        return AccessibilityBackend().frame(of: unsafeDowncast(focused, to: AXUIElement.self))
+    }
+
     private func find(_ window: TargetWindow, in app: AXUIElement) throws -> AXUIElement {
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)

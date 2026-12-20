@@ -33,7 +33,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let window = WindowInspector.frontWindow()
+        let window = model.frontWindow()
 
         if let error = model.lastError {
             let item = add("Last Command Failed…", to: menu, symbol: "exclamationmark.triangle", action: #selector(showSettings))

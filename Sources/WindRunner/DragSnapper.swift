@@ -1,7 +1,7 @@
 import AppKit
 import WindRunnerCore
 
-/// Tiles a window when it is dragged to a display edge. Watches mouse drags only, never the keyboard,
+/// Tiles a window when it is dragged to a display edge. Watches mouse presses and drags only, never the keyboard,
 /// and works in both modes because window positions can be read without a permission.
 @MainActor
 final class DragSnapper {
@@ -11,6 +11,8 @@ final class DragSnapper {
 
     private var monitor: Any?
     private var start: TargetWindow?
+    /// Where the mouse button went down, so that the window there is the one tracked.
+    private var pressedAt: CGPoint?
     private var isMovingWindow = false
     private var zone: UnitRect?
     private var lastCheck: TimeInterval = 0
@@ -21,9 +23,15 @@ final class DragSnapper {
         set {
             guard newValue != isEnabled else { return }
             if newValue {
-                monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
-                    let isUp = event.type == .leftMouseUp, time = event.timestamp
-                    MainActor.assumeIsolated { isUp ? self?.finish() : self?.dragged(at: time) }
+                monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+                    let type = event.type, time = event.timestamp
+                    MainActor.assumeIsolated {
+                        switch type {
+                        case .leftMouseDown: self?.reset(); self?.pressedAt = Displays.flip(NSEvent.mouseLocation)
+                        case .leftMouseUp: self?.finish()
+                        default: self?.dragged(at: time)
+                        }
+                    }
                 }
             } else {
                 monitor.map(NSEvent.removeMonitor)
@@ -37,7 +45,9 @@ final class DragSnapper {
         guard time - lastCheck >= 0.04 else { return }
         lastCheck = time
         guard let start else {
-            start = WindowInspector.frontWindow()
+            // The window under the press, not the frontmost one: an app's small windows can sit above
+            // the one being dragged and move along with it.
+            start = pressedAt.flatMap(WindowInspector.window(at:))
             return
         }
         if !isMovingWindow {
@@ -67,6 +77,7 @@ final class DragSnapper {
 
     private func reset() {
         start = nil
+        pressedAt = nil
         isMovingWindow = false
         zone = nil
         preview.hide()

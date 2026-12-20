@@ -75,6 +75,18 @@ final class AppModel {
 
     func command(_ id: String) -> WindowCommand? { settings.commands.first { $0.id == id } }
 
+    /// The window commands act on. In Accessibility mode, the one with keyboard focus, so that a small
+    /// window an app keeps above it is left alone; otherwise the frontmost app's topmost window.
+    func frontWindow() -> TargetWindow? {
+        if settings.mode == .accessibility, AccessibilityPermission.status != .none,
+           let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+           let focused = AccessibilityBackend.focusedWindowFrame(of: pid),
+           let window = WindowInspector.frontWindow(matching: focused) {
+            return window
+        }
+        return WindowInspector.frontWindow()
+    }
+
     func canRun(_ command: WindowCommand, on window: TargetWindow?) -> Bool {
         guard let window, !isIgnored(window.bundleID) else { return false }
         return engine.target(for: command.action, side: command.side, window: window.frame,
@@ -83,7 +95,7 @@ final class AppModel {
 
     @discardableResult
     func run(_ command: WindowCommand) -> Bool {
-        guard let window = WindowInspector.frontWindow(), !isIgnored(window.bundleID) else { return false }
+        guard let window = frontWindow(), !isIgnored(window.bundleID) else { return false }
         guard let frame = engine.target(for: command.action, side: command.side, window: window.frame,
                                         original: history.original(for: window.id)) else {
             NSSound.beep()
