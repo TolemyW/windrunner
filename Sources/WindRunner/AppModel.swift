@@ -111,7 +111,8 @@ final class AppModel {
             // it there in one move; otherwise it is moved again.
             let planned = engine.placed(frame, size: minimumSizes.size(for: window.id, wanted: frame.size))
             let place = { (size: CGSize) in engine.placed(frame, size: size) }
-            if let actual = try backend.apply(planned, to: window, place: place) {
+            // A frame equal to the old one may have been read before the app moved the window: skip it.
+            if let actual = try backend.apply(planned, to: window, place: place), differs(actual, window.frame) {
                 minimumSizes.record(window: window.id, wanted: frame.size, actual: actual.size)
                 if let fitted = engine.fitted(actual, to: frame) {
                     let moved = TargetWindow(id: window.id, pid: window.pid, bundleID: window.bundleID,
@@ -134,6 +135,10 @@ final class AppModel {
             onFailure?(error.localizedDescription)
             return false
         }
+    }
+
+    private func differs(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) > 1 || abs(a.minY - b.minY) > 1 || abs(a.width - b.width) > 1 || abs(a.height - b.height) > 1
     }
 
     private var backend: any WindowBackend {

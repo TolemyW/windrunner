@@ -20,9 +20,13 @@ struct AccessibilityBackend: WindowBackend {
 
         // Size, position, size: the first resize makes room for the move, the second corrects a size
         // that was limited by the display the window came from. A window that stayed larger than asked
-        // has a minimum size, so it goes where it fits.
+        // has a minimum size, so it goes where it fits. Some apps resize a moment later and still report
+        // the old size, so the size is only used once it has changed.
         _ = set(size: frame.size, on: element)
-        let origin = self.frame(of: element).map { place($0.size).origin } ?? frame.origin
+        let newSize = self.frame(of: element).map(\.size).flatMap { size in
+            abs(size.width - window.frame.width) > 1 || abs(size.height - window.frame.height) > 1 ? size : nil
+        }
+        let origin = newSize.map { place($0).origin } ?? frame.origin
         let moved = set(position: origin, on: element)
         let resized = set(size: frame.size, on: element)
         if moved == .apiDisabled || resized == .apiDisabled {
