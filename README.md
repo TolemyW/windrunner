@@ -18,7 +18,7 @@ Window managers normally need the Accessibility permission, which also lets an a
 |---|---|---|
 | **How it works** | Runs a helper shortcut in Apple's Shortcuts app | Moves windows directly |
 | **Permission** | Automation, for *Shortcuts Events* only | Accessibility |
-| **Speed** | About half a second, sometimes over a second between displays | No helper process to wait for |
+| **Speed** | About 0.2–0.3 seconds, sometimes about a second | Under 0.1 seconds |
 | **Choose it if** | You do not want to grant Accessibility access | You prefer speed |
 
 Both modes have the same features, and you can switch at any time. In either mode, WindRunner never records the screen, never monitors typing and never connects to the network in the background. See [Permissions and privacy](docs/permissions.md).
