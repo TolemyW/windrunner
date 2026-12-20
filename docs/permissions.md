@@ -22,7 +22,7 @@ On macOS 27.3 and later, Accessibility access can be granted for selected apps o
 
 - Global shortcuts use `RegisterEventHotKey`. WindRunner does not see other typing.
 - While you record a shortcut in the settings, WindRunner reads keys typed into its own window.
-- Drag to snap, when turned on, watches mouse drags to notice a window being moved.
+- Drag to snap, when turned on, watches mouse presses and drags to notice which window is being moved.
 
 ## Network and data
 

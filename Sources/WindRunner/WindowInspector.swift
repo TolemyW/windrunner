@@ -14,19 +14,41 @@ struct TargetWindow {
 /// would need Screen Recording access, are never requested.
 @MainActor
 enum WindowInspector {
+    /// The frontmost app's topmost window.
     static func frontWindow() -> TargetWindow? {
-        guard let app = NSWorkspace.shared.frontmostApplication,
-              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return nil }
-        for info in list {
-            guard (info[kCGWindowLayer as String] as? Int) == 0,
-                  (info[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier,
-                  let id = info[kCGWindowNumber as String] as? CGWindowID,
-                  let frame = frame(in: info), frame.width >= 40, frame.height >= 40 else { continue }
-            return TargetWindow(id: id, pid: app.processIdentifier, bundleID: app.bundleIdentifier,
-                                appName: app.localizedName ?? "This app", frame: frame)
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        return windows().first { $0.pid == app.processIdentifier }
+    }
+
+    /// The frontmost app's window with `frame`, such as the one that has keyboard focus.
+    static func frontWindow(matching frame: CGRect) -> TargetWindow? {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        return windows().first {
+            $0.pid == app.processIdentifier && abs($0.frame.minX - frame.minX) < 2 && abs($0.frame.minY - frame.minY) < 2
+                && abs($0.frame.width - frame.width) < 2 && abs($0.frame.height - frame.height) < 2
         }
-        return nil
+    }
+
+    /// The topmost window at `point`, such as the one a drag started on.
+    static func window(at point: CGPoint) -> TargetWindow? {
+        windows().first { $0.frame.contains(point) }
+    }
+
+    /// Normal windows, front to back. Skips small and fully transparent ones, which some apps keep as
+    /// helpers above their real windows.
+    private static func windows() -> [TargetWindow] {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return [] }
+        return list.compactMap { info in
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t,
+                  let id = info[kCGWindowNumber as String] as? CGWindowID,
+                  let frame = frame(in: info), frame.width >= 40, frame.height >= 40 else { return nil }
+            let app = NSRunningApplication(processIdentifier: pid)
+            return TargetWindow(id: id, pid: pid, bundleID: app?.bundleIdentifier,
+                                appName: app?.localizedName ?? "This app", frame: frame)
+        }
     }
 
     static func frame(of id: CGWindowID) -> CGRect? {

@@ -73,6 +73,35 @@ public struct LayoutEngine: Sendable {
         return CGRect(x: left, y: top, width: max(right - left, 1), height: max(bottom - top, 1)).rounded
     }
 
+    /// Where a window that ended up larger than `target`, because the app has a minimum size, should
+    /// go instead, or `nil` if it is fine where it is.
+    ///
+    /// The window keeps to the edge the target shares with the display, so a window too wide for the
+    /// right half lines up with the right edge, and it is kept on the display.
+    public func fitted(_ actual: CGRect, to target: CGRect) -> CGRect? {
+        guard let index = displayIndex(for: target) else { return nil }
+        let area = displays[index]
+        let outer = (tightEdges ? 0 : margin) + 1
+        func place(_ length: CGFloat, _ low: CGFloat, _ high: CGFloat, _ areaLow: CGFloat, _ areaHigh: CGFloat,
+                   current: CGFloat) -> CGFloat {
+            guard length > high - low + 1 else { return current }
+            let atLow = low - areaLow <= outer, atHigh = areaHigh - high <= outer
+            let start = atHigh && !atLow ? high - length : atLow ? low : (low + high - length) / 2
+            return max(areaLow, min(start, areaHigh - length))
+        }
+        let x = place(actual.width, target.minX, target.maxX, area.minX, area.maxX, current: actual.minX)
+        let y = place(actual.height, target.minY, target.maxY, area.minY, area.maxY, current: actual.minY)
+        guard abs(x - actual.minX) > 1 || abs(y - actual.minY) > 1 else { return nil }
+        return CGRect(origin: CGPoint(x: x, y: y), size: actual.size).rounded
+    }
+
+    /// Where a window of `size` should go for `target`: at the target, or, if it is larger, moved as
+    /// `fitted(_:to:)` does.
+    public func placed(_ target: CGRect, size: CGSize) -> CGRect {
+        let window = CGRect(origin: target.origin, size: size)
+        return CGRect(origin: fitted(window, to: target)?.origin ?? target.origin, size: size)
+    }
+
     /// The fraction of `area` a window covers. Inverse of `frame(for:in:)`; edges close to the
     /// display edge snap to it so that a tiled window keeps its layout on another display.
     func unit(of window: CGRect, in area: CGRect) -> UnitRect {

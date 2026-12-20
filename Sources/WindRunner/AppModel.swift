@@ -39,6 +39,7 @@ final class AppModel {
     @ObservationIgnored private let hotkeys = HotkeyCenter()
     @ObservationIgnored private let snapper = DragSnapper()
     @ObservationIgnored private var history = RestoreHistory()
+    @ObservationIgnored private var minimumSizes = MinimumSizes()
     @ObservationIgnored private var lastFinished: TimeInterval = 0
 
     /// - Parameter isLive: False for one-off command line runs, which must neither save settings nor claim shortcuts.
@@ -74,6 +75,18 @@ final class AppModel {
 
     func command(_ id: String) -> WindowCommand? { settings.commands.first { $0.id == id } }
 
+    /// The window commands act on. In Accessibility mode, the one with keyboard focus, so that a small
+    /// window an app keeps above it is left alone; otherwise the frontmost app's topmost window.
+    func frontWindow() -> TargetWindow? {
+        if settings.mode == .accessibility, AccessibilityPermission.status != .none,
+           let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
+           let focused = AccessibilityBackend.focusedWindowFrame(of: pid),
+           let window = WindowInspector.frontWindow(matching: focused) {
+            return window
+        }
+        return WindowInspector.frontWindow()
+    }
+
     func canRun(_ command: WindowCommand, on window: TargetWindow?) -> Bool {
         guard let window, !isIgnored(window.bundleID) else { return false }
         return engine.target(for: command.action, side: command.side, window: window.frame,
@@ -82,7 +95,7 @@ final class AppModel {
 
     @discardableResult
     func run(_ command: WindowCommand) -> Bool {
-        guard let window = WindowInspector.frontWindow(), !isIgnored(window.bundleID) else { return false }
+        guard let window = frontWindow(), !isIgnored(window.bundleID) else { return false }
         guard let frame = engine.target(for: command.action, side: command.side, window: window.frame,
                                         original: history.original(for: window.id)) else {
             NSSound.beep()
@@ -104,7 +117,21 @@ final class AppModel {
     private func move(_ window: TargetWindow, to frame: CGRect) -> Bool {
         onWillMove?()
         do {
-            try backend.apply(frame, to: window)
+            let backend = backend, engine = engine
+            // An app with a minimum size can end up larger than the layout. Keep it to the display
+            // edge the layout touches, so none of it is off the display. A known minimum size places
+            // it there in one move; otherwise it is moved again.
+            let planned = engine.placed(frame, size: minimumSizes.size(for: window.id, wanted: frame.size))
+            let place = { (size: CGSize) in engine.placed(frame, size: size) }
+            // A frame equal to the old one may have been read before the app moved the window: skip it.
+            if let actual = try backend.apply(planned, to: window, place: place), differs(actual, window.frame) {
+                minimumSizes.record(window: window.id, wanted: frame.size, actual: actual.size)
+                if let fitted = engine.fitted(actual, to: frame) {
+                    let moved = TargetWindow(id: window.id, pid: window.pid, bundleID: window.bundleID,
+                                             appName: window.appName, frame: actual)
+                    _ = try backend.apply(fitted, to: moved, place: place)
+                }
+            }
             history.record(window: window.id, before: window.frame, after: WindowInspector.frame(of: window.id) ?? frame)
             lastError = nil
             if settings.mode == .shortcuts { helperState = .ready }
@@ -120,6 +147,10 @@ final class AppModel {
             onFailure?(error.localizedDescription)
             return false
         }
+    }
+
+    private func differs(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) > 1 || abs(a.minY - b.minY) > 1 || abs(a.width - b.width) > 1 || abs(a.height - b.height) > 1
     }
 
     private var backend: any WindowBackend {

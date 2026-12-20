@@ -15,7 +15,7 @@ scripts/            Packaging and icon generation
 ## From key press to moved window
 
 1. `HotkeyCenter`, `StatusMenu` or `DragSnapper` triggers a `WindowCommand`.
-2. `AppModel` asks `WindowInspector` for the front window and checks the ignore list.
+2. `AppModel` picks the window: in Accessibility mode the one with keyboard focus, otherwise the frontmost app's topmost window from `WindowInspector`. It then checks the ignore list.
 3. `LayoutEngine` computes the target frame from the window, the connected displays and the settings.
 4. The `WindowBackend` for the current mode applies the frame.
 5. `RestoreHistory` remembers the original frame.

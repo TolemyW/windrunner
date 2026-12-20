@@ -4,6 +4,13 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+### Fixed
+
+- An app that cannot get as small as the layout, such as one with a minimum width above half the display, now keeps to the display edge instead of running off it. A window too wide for the right half ends at the right edge
+- In Accessibility mode, commands move the window you are using, not a small window that an app keeps above it
+- Fully transparent windows, which some apps keep in front of their real windows, are no longer moved
+- Drag to snap moves the window you drag, not another window of the same app that moves along with it
+
 ## [0.1.2] - 2026-12-19
 
 ### Added

@@ -5,7 +5,7 @@ import WindRunnerCore
 /// Moves windows directly with the Accessibility API.
 @MainActor
 struct AccessibilityBackend: WindowBackend {
-    func apply(_ frame: CGRect, to window: TargetWindow) throws {
+    func apply(_ frame: CGRect, to window: TargetWindow, place: (CGSize) -> CGRect) throws -> CGRect? {
         let app = AXUIElementCreateApplication(window.pid)
         AXUIElementSetMessagingTimeout(app, 1)
         let element = try find(window, in: app)
@@ -19,14 +19,31 @@ struct AccessibilityBackend: WindowBackend {
         defer { if wasEnhanced { AXUIElementSetAttributeValue(app, enhanced as CFString, kCFBooleanTrue) } }
 
         // Size, position, size: the first resize makes room for the move, the second corrects a size
-        // that was limited by the display the window came from.
+        // that was limited by the display the window came from. A window that stayed larger than asked
+        // has a minimum size, so it goes where it fits. Some apps resize a moment later and still report
+        // the old size, so the size is only used once it has changed.
         _ = set(size: frame.size, on: element)
-        let moved = set(position: frame.origin, on: element)
+        let newSize = self.frame(of: element).map(\.size).flatMap { size in
+            abs(size.width - window.frame.width) > 1 || abs(size.height - window.frame.height) > 1 ? size : nil
+        }
+        let origin = newSize.map { place($0).origin } ?? frame.origin
+        let moved = set(position: origin, on: element)
         let resized = set(size: frame.size, on: element)
         if moved == .apiDisabled || resized == .apiDisabled {
             throw BackendError.accessibilityDenied(app: window.appName)
         }
         if moved != .success && resized != .success { throw BackendError.unsupportedWindow(app: window.appName) }
+        return self.frame(of: element)
+    }
+
+    /// The frame of the window that has keyboard focus in the app with `pid`, if it can be read.
+    static func focusedWindowFrame(of pid: pid_t) -> CGRect? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        return AccessibilityBackend().frame(of: unsafeDowncast(focused, to: AXUIElement.self))
     }
 
     private func find(_ window: TargetWindow, in app: AXUIElement) throws -> AXUIElement {
