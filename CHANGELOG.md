@@ -4,6 +4,8 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-20
+
 ### Fixed
 
 - An app that cannot get as small as the layout, such as one with a minimum width above half the display, now keeps to the display edge instead of running off it. A window too wide for the right half ends at the right edge
